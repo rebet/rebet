@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Middleware\Routing;
+namespace Rebet\Tests\Routing\Middleware;
 
 use Rebet\Http\Responder;
 use Rebet\Http\Response\BasicResponse;
-use Rebet\Middleware\Routing\RestoreInheritData;
+use Rebet\Routing\Middleware\RestoreInheritData;
 use Rebet\Tests\RebetTestCase;
 use Rebet\View\View;
 
@@ -28,7 +28,7 @@ class RestoreInheritDataTest extends RebetTestCase
         $session->saveInheritData('errors', ['name' => ['Invalid']]);
         $this->assertSame([], $request->input());
         $this->assertSame(null, View::shared('errors'));
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
         $this->assertSame(['name' => 'Name'], $request->input());

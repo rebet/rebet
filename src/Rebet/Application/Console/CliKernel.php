@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Rebet\Application\Console;
 
 use Override;
-use Rebet\Application\Bootstrap\Bootstrapper;
 use Rebet\Application\Bootstrap\EmailValidatorEnable;
 use Rebet\Application\Bootstrap\HandleExceptions;
 use Rebet\Application\Bootstrap\LetterpressTagCustomizer;
@@ -14,7 +13,6 @@ use Rebet\Application\Bootstrap\LoadEnvironmentVariables;
 use Rebet\Application\Bootstrap\PropertiesMaskingConfiguration;
 use Rebet\Application\Kernel;
 use Rebet\Application\Structure;
-use Rebet\Tools\Config\Configurable;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
@@ -33,23 +31,19 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class CliKernel extends Kernel
 {
-    use Configurable;
-
     /**
      * {@inheritDoc}
      */
     #[Override]
-    public static function defaultConfig()
+    protected static function defaultBootstrappers(): array
     {
         return [
-            'bootstrappers' => [ // @rebet-instantiable list
-                LoadEnvironmentVariables::class,
-                [PropertiesMaskingConfiguration::class, 'masks' => ['password', 'password_confirm']],
-                LoadApplicationConfiguration::class,
-                HandleExceptions::class,
-                LetterpressTagCustomizer::class,
-                EmailValidatorEnable::class,
-            ],
+            LoadEnvironmentVariables::class,
+            [PropertiesMaskingConfiguration::class, 'masks' => ['password', 'password_confirm']],
+            LoadApplicationConfiguration::class,
+            HandleExceptions::class,
+            LetterpressTagCustomizer::class,
+            EmailValidatorEnable::class,
         ];
     }
 
@@ -84,24 +78,15 @@ class CliKernel extends Kernel
     /**
      * {@inheritDoc}
      *
-     * @param Structure            $structure
-     * @param string               $channel   (default: 'cli')
-     * @param OutputInterface|null $output    (default: null for ConsoleOutput())
+     * @param Structure              $structure
+     * @param string                 $channel       (default: 'cli')
+     * @param OutputInterface|null   $output        (default: null for ConsoleOutput())
+     * @param array<int, mixed>|null $bootstrappers the instantiation definitions of Bootstrapper that run in order (default: null for static::defaultBootstrappers())
      */
-    public function __construct(Structure $structure, string $channel = 'cli', OutputInterface|null $output = null)
+    public function __construct(Structure $structure, string $channel = 'cli', OutputInterface|null $output = null, array|null $bootstrappers = null)
     {
-        parent::__construct($structure, $channel);
+        parent::__construct($structure, $channel, $bootstrappers);
         $this->output = $output ?? new ConsoleOutput();
-    }
-
-    /**
-     * {@inheritDoc}
-     * @return array<int, Bootstrapper|class-string<Bootstrapper>|array<int|string, mixed>>
-     */
-    #[Override]
-    protected function bootstrappers(): array
-    {
-        return static::config('bootstrappers');
     }
 
     /**

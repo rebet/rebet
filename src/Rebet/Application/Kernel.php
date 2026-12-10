@@ -36,15 +36,24 @@ abstract class Kernel
     protected string $channel;
 
     /**
+     * The bootstrappers (the instantiation definitions of Bootstrapper) for this kernel.
+     *
+     * @var array<int, mixed>
+     */
+    protected array $bootstrappers;
+
+    /**
      * Create the application kernel
      *
-     * @param Structure $structure
-     * @param string    $channel
+     * @param Structure              $structure
+     * @param string                 $channel
+     * @param array<int, mixed>|null $bootstrappers the instantiation definitions of Bootstrapper that run in order (default: null for static::defaultBootstrappers())
      */
-    public function __construct(Structure $structure, string $channel)
+    public function __construct(Structure $structure, string $channel, array|null $bootstrappers = null)
     {
-        $this->structure = $structure;
-        $this->channel   = $channel;
+        $this->structure     = $structure;
+        $this->channel       = $channel;
+        $this->bootstrappers = $bootstrappers ?? static::defaultBootstrappers();
     }
 
     /**
@@ -68,11 +77,31 @@ abstract class Kernel
     }
 
     /**
-     * Get core bootstrappers for this kernel.
+     * Get the default bootstrappers for this kernel that are used when the bootstrappers are not given to the constructor.
+     * If you want to change the default bootstrappers of your application kernel, override this method.
      *
-     * @return array<int, Bootstrapper|class-string<Bootstrapper>|array<int|string, mixed>> class name of Bootstrapper, or [class name, ...args] for Reflector::instantiate()
+     *   ex)
+     *   protected static function defaultBootstrappers(): array
+     *   {
+     *       return [...parent::defaultBootstrappers(), YourBootstrapper::class];
+     *   }
+     *
+     * NOTE: Each bootstrapper is instantiated just before it bootstraps (see bootstrap()),
+     *       so that the constructor of the bootstrapper can use the result of the previous bootstrappers (e.g. env vars, application configuration).
+     *
+     * @return array<int, mixed> the instantiation definitions of Bootstrapper (class name, [class name, ...args], closure, instance and so on, see Reflector::instantiate())
      */
-    abstract protected function bootstrappers(): array;
+    abstract protected static function defaultBootstrappers(): array;
+
+    /**
+     * Get the bootstrappers for this kernel.
+     *
+     * @return array<int, mixed> the instantiation definitions of Bootstrapper (see Reflector::instantiate())
+     */
+    protected function bootstrappers(): array
+    {
+        return $this->bootstrappers;
+    }
 
     /**
      * Execute bootstrap processes.

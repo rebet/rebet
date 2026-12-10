@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Middleware\Routing;
+namespace Rebet\Routing\Middleware;
 
+use Override;
 use Rebet\Http\Request;
 use Rebet\Http\Response;
 use Rebet\View\View;
@@ -16,7 +17,7 @@ use Rebet\View\View;
  * @copyright Copyright (c) 2018 github.com/rain-noise
  * @license   MIT License https://github.com/rebet/rebet/blob/master/LICENSE
  */
-class AddGlobalShareVariableToView
+class AddGlobalShareVariableToView implements RoutingMiddleware
 {
     /**
      * Handle Add Global Share Variable To View Middleware.
@@ -25,7 +26,8 @@ class AddGlobalShareVariableToView
      * @param  \Closure $next
      * @return Response
      */
-    public function handle(Request $request, \Closure $next): Response
+    #[Override]
+    public function __invoke(Request $request, \Closure $next): Response
     {
         View::share([
             'request' => $request,

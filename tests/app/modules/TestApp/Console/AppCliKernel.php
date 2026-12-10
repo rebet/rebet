@@ -28,7 +28,7 @@ class AppCliKernel extends CliKernel
      * {@inheritDoc}
      */
     #[Override]
-    protected function bootstrappers(): array
+    protected static function defaultBootstrappers(): array
     {
         return [
             LoadEnvironmentVariables::class,

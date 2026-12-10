@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Middleware\Routing;
+namespace Rebet\Tests\Routing\Middleware;
 
 use Rebet\Http\Responder;
 use Rebet\Http\Response\BasicResponse;
-use Rebet\Middleware\Routing\AddGlobalShareVariableToView;
+use Rebet\Routing\Middleware\AddGlobalShareVariableToView;
 use Rebet\Tests\RebetTestCase;
 use Rebet\View\View;
 
@@ -23,7 +23,7 @@ class AddGlobalShareVariableToViewTest extends RebetTestCase
         $destination = fn($request) => Responder::toResponse('OK');
 
         $request  = $this->createRequestMock('/', null, 'web', 'web', 'GET', '/prefix');
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
 

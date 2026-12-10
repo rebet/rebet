@@ -6,8 +6,8 @@ namespace Rebet\Tests\Routing\Route;
 
 use Rebet\Attribute\AttributedMethod;
 use Rebet\Http\Response\BasicResponse;
-use Rebet\Middleware\Routing\AddGlobalShareVariableToView;
 use Rebet\Routing\Attribute\Method;
+use Rebet\Routing\Middleware\AddGlobalShareVariableToView;
 use Rebet\Routing\Route\ClosureRoute;
 use Rebet\Routing\Route\ConventionalRoute;
 use Rebet\Tests\RebetTestCase;

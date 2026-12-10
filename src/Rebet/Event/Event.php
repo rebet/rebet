@@ -88,7 +88,8 @@ class Event
 
     /**
      * Add event listener.
-     * An event listener must have handle(EventClass $event) method or function(EventClass $event) with type hinting of event class.
+     * An event listener must be the callable like function(EventClass $event) with type hinting of event class,
+     * or the instantiation definition of the callable object that has __invoke(EventClass $event) method (see Reflector::instantiate()).
      *
      * @param  mixed $listeners
      * @return void
@@ -119,11 +120,7 @@ class Event
                 continue;
             }
             foreach ($listeners as $listener) {
-                if ($listener instanceof \Closure) {
-                    $listener($event);
-                    continue;
-                }
-                $listener->handle($event);
+                $listener($event);
             }
         }
     }
@@ -158,10 +155,9 @@ class Event
             return [Reflector::getParameterTypeHintOf($listener, 0), $listener];
         }
         $listener = Reflector::instantiate($listener);
-        if (!method_exists($listener, 'handle')) {
-            throw new LogicException("Event listener " . $listener::class . " must have 'handle' method or callable.");
+        if (!is_callable($listener)) {
+            throw new LogicException("Event listener " . get_debug_type($listener) . " must be callable (that has __invoke() method).");
         }
-        $method = new \ReflectionMethod($listener, 'handle');
-        return [Reflector::getTypeHint($method->getParameters()[0]), $listener];
+        return [Reflector::getParameterTypeHintOf($listener, 0), $listener];
     }
 }

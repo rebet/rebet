@@ -253,17 +253,84 @@ class Arrays
             return $diff;
         }
 
-        $is_base_sequential = static::isSequential($base);
-        $is_diff_sequential = static::isSequential($diff);
+        $base_items         = self::items($base);
+        $diff_items         = self::items($diff);
+        $is_base_sequential = static::isSequential($base_items);
+        $is_diff_sequential = static::isSequential($diff_items);
         $apply_option       = \is_string($option) ? $option : $default_array_override_option ;
-        if ($is_base_sequential && $is_diff_sequential && $apply_option !== OverrideOption::MERGE) {
-            return self::arrayMerge($base, $diff, $apply_option);
+        if ($apply_option !== OverrideOption::MERGE) {
+            if ($is_base_sequential !== $is_diff_sequential || ($is_base_sequential && $apply_option === OverrideOption::REPLACE)) {
+                return $is_base_sequential !== $is_diff_sequential && empty($diff_items) ? $base : $diff ;
+            }
         }
 
-        if ($is_base_sequential !== $is_diff_sequential && $apply_option !== OverrideOption::MERGE) {
-            return empty($diff) ? $base : $diff ;
-        }
+        // NOTE: When the items are merged, the type of the base is kept (the merged items are set to the clone of the base object if the base is an object),
+        //       so that the given base / diff objects are never changed.
+        $sequential = $is_base_sequential && $is_diff_sequential && $apply_option !== OverrideOption::MERGE;
+        $items      = $sequential
+            ? self::arrayMerge($base_items, $diff_items, $apply_option)
+            : self::mergeItems($base_items, $diff_items, $option, $default_array_override_option, $handler);
+        return \is_object($base) ? self::apply(clone $base, $base_items, $items, $sequential) : $items;
+    }
 
+    /**
+     * Get the items of the given accessible value as an array.
+     *
+     * @param  array<mixed>|\ArrayAccess<int|string, mixed> $accessible
+     * @return array<mixed>
+     */
+    private static function items($accessible): array
+    {
+        return \is_array($accessible) ? $accessible : iterator_to_array($accessible); // @phpstan-ignore argument.type (the accessible object is always Traversable, see accessible())
+    }
+
+    /**
+     * Apply the difference between the given base items and the given merged items to the given accessible object.
+     * The given object must have the given base items (e.g. the clone of the base object).
+     *
+     * Only the added / changed keys are set, so that the cost of the override is proportional to the difference.
+     * NOTE: The merged items always have all the keys of the base items in the same order, and the new keys follow them (see mergeItems() and arrayMerge()),
+     *       so that it is not necessary to unset or reorder the keys.
+     *       But the value of the existing key may be changed (e.g. the values of the base are shifted to the back by PREPEND),
+     *       so that each value is compared with the base value of the same key.
+     *
+     * @param  \ArrayAccess<int|string, mixed> $object
+     * @param  array<mixed>                    $base_items that the given object has
+     * @param  array<mixed>                    $items      merged items to apply
+     * @param  bool                            $sequential true if the items are the sequential list, then the new items are pushed (e.g. `$object[] = $value`),
+     *                                                     because some objects (e.g. SplDoublyLinkedList) do not accept the new index.
+     * @return \ArrayAccess<int|string, mixed>
+     */
+    private static function apply(\ArrayAccess $object, array $base_items, array $items, bool $sequential): \ArrayAccess
+    {
+        foreach ($items as $key => $value) {
+            if (!\array_key_exists($key, $base_items)) {
+                if ($sequential) {
+                    $object[] = $value;
+                } else {
+                    $object[$key] = $value;
+                }
+            } elseif ($base_items[$key] !== $value) {
+                $object[$key] = $value;
+            }
+        }
+        return $object;
+    }
+
+    /**
+     * Merge the given base items and the given diff items by the key.
+     *
+     * @see self::override()
+     *
+     * @param  array<mixed>        $base
+     * @param  array<mixed>        $diff
+     * @param  array<mixed>|string $option
+     * @param  string              $default_array_override_option
+     * @param  \Closure|null       $handler
+     * @return array<mixed>
+     */
+    private static function mergeItems(array $base, array $diff, $option, string $default_array_override_option, \Closure|null $handler): array
+    {
         foreach ($diff as $key => $value) {
             [$key, $apply_option] = OverrideOption::split($key);
             $apply_option         = $apply_option ?? (is_array($option) ? ($option[$key] ?? $option['*'] ?? null) : null) ;
@@ -280,30 +347,18 @@ class Arrays
     /**
      * Merge the sequential number array according to the option contents.
      *
-     * @param  array<mixed>|\ArrayAccess<int|string, mixed> $base
-     * @param  array<mixed>|\ArrayAccess<int|string, mixed> $diff
-     * @param  string                                       $option
-     * @return mixed
+     * @param  array<mixed> $base
+     * @param  array<mixed> $diff
+     * @param  string       $option
+     * @return array<mixed>
      */
-    private static function arrayMerge($base, $diff, string $option)
+    private static function arrayMerge(array $base, array $diff, string $option): array
     {
         switch ($option) {
             case OverrideOption::PREPEND:
-                // Keep the class of given '$base'.
-                $merged = is_array($base) ? [] : clone $base ;
-                $index  = 0;
-                foreach ($diff as $value) {
-                    $merged[$index++] = $value;
-                }
-                foreach ($base as $value) {
-                    $merged[$index++] = $value;
-                }
-                return $merged;
+                return array_merge($diff, $base);
             case OverrideOption::APPEND:
-                foreach ($diff as $value) {
-                    $base[] = $value;
-                }
-                return $base;
+                return array_merge($base, $diff);
             case OverrideOption::REPLACE:
                 return $diff;
         }

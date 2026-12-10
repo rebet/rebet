@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Middleware\Routing;
+namespace Rebet\Tests\Routing\Middleware;
 
 use Rebet\Http\Responder;
 use Rebet\Http\Response\BasicResponse;
-use Rebet\Middleware\Routing\TrimStrings;
+use Rebet\Routing\Middleware\TrimStrings;
 use Rebet\Tests\RebetTestCase;
 
 class TrimStringsTest extends RebetTestCase
@@ -63,7 +63,7 @@ class TrimStringsTest extends RebetTestCase
             ],
         ]);
 
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
         $this->assertSame([

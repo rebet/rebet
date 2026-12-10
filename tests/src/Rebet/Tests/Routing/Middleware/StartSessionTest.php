@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Middleware\Routing;
+namespace Rebet\Tests\Routing\Middleware;
 
 use Rebet\Http\Request;
 use Rebet\Http\Responder;
 use Rebet\Http\Response\BasicResponse;
 use Rebet\Http\Session\Session;
-use Rebet\Middleware\Routing\StartSession;
+use Rebet\Routing\Middleware\StartSession;
 use Rebet\Tests\RebetTestCase;
 
 class StartSessionTest extends RebetTestCase
@@ -30,7 +30,7 @@ class StartSessionTest extends RebetTestCase
         } catch (\BadMethodCallException $e) {
             $this->assertSame('Session has not been set', $e->getMessage());
         }
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
         $session = $request->session();

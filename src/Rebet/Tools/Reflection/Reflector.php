@@ -270,8 +270,8 @@ class Reflector
     /**
      * Resolve the DotAccessDelegator in the given value recursively.
      *
-     * The array is copied only when it contains the DotAccessDelegator, and the object is modified in place
-     * (the property is set only when it contains the DotAccessDelegator).
+     * The array and the object are copied (cloned) only when it contains the DotAccessDelegator (copy-on-write),
+     * so that the original array and object are never changed.
      *
      * @param  mixed $value
      * @param  bool  $changed set true when the given value (or the array) is changed
@@ -307,17 +307,32 @@ class Reflector
             return $value;
         }
 
+        // NOTE: The object is cloned only when it contains the DotAccessDelegator (copy-on-write) to keep the original object as it is,
+        //       because the original object may be shared (e.g. the object in the configuration of each layer).
+        $resolved_object = $value;
         foreach ($value as $key => $item) {
             if (\is_array($item) || \is_object($item)) {
                 $item_changed = false;
                 $resolved     = self::resolveDelegators($item, $item_changed);
                 if ($item_changed) {
-                    static::set($value, $key, $resolved, true);
+                    if (!Arrays::accessible($value) && property_exists($value, (string) $key) && (new \ReflectionProperty($value, (string) $key))->isReadOnly()) {
+                        $class = $value::class;
+                        throw new LogicException("Unable to resolve the DotAccessDelegator in {$class}::\${$key}, because the property is readonly (the object that contains the DotAccessDelegator is resolved in the clone to keep the original object as it is).");
+                    }
+                    if ($resolved_object === $value) {
+                        if (!(new \ReflectionClass($value))->isCloneable()) {
+                            $class = $value::class;
+                            throw new LogicException("Unable to resolve the DotAccessDelegator in {$class}, because {$class} is not cloneable (the object that contains the DotAccessDelegator is resolved in the clone to keep the original object as it is).");
+                        }
+                        $resolved_object = clone $value;
+                        $changed         = true;
+                    }
+                    static::set($resolved_object, $key, $resolved, true);
                 }
             }
         }
 
-        return $value;
+        return $resolved_object;
     }
 
     /**

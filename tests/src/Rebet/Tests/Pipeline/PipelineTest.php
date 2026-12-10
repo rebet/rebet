@@ -45,6 +45,13 @@ class PipelineTest extends RebetTestCase
         $this->assertSame('((onion)!)', $output);
     }
 
+    public function test_then_invalidPipe(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Invalid pipe stdClass, the pipe must be a callable or an object that has __invoke() method.");
+        $this->pipeline->through(new \stdClass())->then(fn($input) => $input);
+    }
+
     public function test_usage_objectAndArray(): void
     {
         $this->pipeline->through(
@@ -88,6 +95,16 @@ class PipelineTest extends RebetTestCase
         $output = $this->pipeline->send('onion');
         $this->assertSame('<<onion!>>', $output);
     }
+
+    public function test_invoke_arrayCallablePipe(): void
+    {
+        $wrapper = new PipelineTest_Wrapper();
+        $this->pipeline->through([[$wrapper, 'after']])->then(fn($input) => $input);
+        $this->assertSame('(onion)', $this->pipeline->send('onion'));
+
+        // The array callable pipe is skipped (it does not have the method to invoke)
+        $this->assertStdoutEquals('', function (): void { $this->pipeline->invoke('terminate'); });
+    }
 }
 
 class PipelineTest_Wrapper
@@ -101,7 +118,7 @@ class PipelineTest_Wrapper
         $this->close = $close;
     }
 
-    public function handle($input, $next)
+    public function __invoke($input, $next)
     {
         return $this->after($input, $next);
     }

@@ -29,7 +29,7 @@ class AppWebKernel extends WebKernel
      * {@inheritDoc}
      */
     #[Override]
-    protected function bootstrappers(): array
+    protected static function defaultBootstrappers(): array
     {
         return [
             LoadEnvironmentVariables::class,

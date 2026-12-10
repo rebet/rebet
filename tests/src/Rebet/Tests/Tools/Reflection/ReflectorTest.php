@@ -1733,10 +1733,70 @@ class ReflectorTest extends RebetTestCase
         $this->assertSame(['a' => 1, 'b' => ['c' => 'resolved']], Reflector::get($array, 'nested'));
         $this->assertSame($delegator, $array['nested']['b']['c']);
 
-        // The DotAccessDelegator in the returned object is resolved in place
+        // The DotAccessDelegator in the returned object is resolved in the clone (the original object is not changed)
         $child = Reflector::get($object, 'child');
         $this->assertSame('resolved', $child->value);
         $this->assertSame(['resolved', 'x'], $child->list);
+        $this->assertNotSame($object->child, $child);
+        $this->assertSame($delegator, $object->child->value);
+        $this->assertSame([$delegator, 'x'], $object->child->list);
+
+        // The nested object is also cloned, and the parent object is cloned too
+        $parent = Reflector::get((object) ['object' => $object], 'object');
+        $this->assertNotSame($object, $parent);
+        $this->assertSame('resolved', $parent->child->value);
+        $this->assertSame($delegator, $object->child->value);
+
+        // The object that does not contain the DotAccessDelegator is returned as it is
+        $plain = (object) ['child' => (object) ['value' => 1]];
+        $this->assertSame($plain->child, Reflector::get($plain, 'child'));
+
+        // The ArrayAccess object is also resolved in the clone
+        $access   = new \ArrayObject(['value' => $delegator]);
+        $resolved = Reflector::get(['access' => $access], 'access');
+        $this->assertNotSame($access, $resolved);
+        $this->assertSame('resolved', $resolved['value']);
+        $this->assertSame($delegator, $access['value']);
+    }
+
+    public function test_get_resolvesDelegatorInNotCloneableObject(): void
+    {
+        $delegator = new class implements DotAccessDelegator {
+            #[Override]
+            public function get()
+            {
+                return 'resolved';
+            }
+        };
+
+        // The not cloneable object that does not contain the DotAccessDelegator is returned as it is
+        $plain = new ReflectorTest_NotCloneable(1);
+        $this->assertSame($plain, Reflector::get(['object' => $plain], 'object'));
+
+        // The not cloneable object that contains the DotAccessDelegator can not be resolved
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Unable to resolve the DotAccessDelegator in " . ReflectorTest_NotCloneable::class . ", because " . ReflectorTest_NotCloneable::class . " is not cloneable (the object that contains the DotAccessDelegator is resolved in the clone to keep the original object as it is).");
+        Reflector::get(['object' => new ReflectorTest_NotCloneable($delegator)], 'object');
+    }
+
+    public function test_get_resolvesDelegatorInReadonlyProperty(): void
+    {
+        $delegator = new class implements DotAccessDelegator {
+            #[Override]
+            public function get()
+            {
+                return 'resolved';
+            }
+        };
+
+        // The readonly property that does not contain the DotAccessDelegator is returned as it is
+        $plain = new ReflectorTest_ReadonlyChild((object) ['value' => 1]);
+        $this->assertSame($plain, Reflector::get(['object' => $plain], 'object'));
+
+        // The readonly property that contains the DotAccessDelegator can not be resolved (the property of the clone can not be changed)
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Unable to resolve the DotAccessDelegator in " . ReflectorTest_ReadonlyChild::class . "::\$child, because the property is readonly (the object that contains the DotAccessDelegator is resolved in the clone to keep the original object as it is).");
+        Reflector::get(['object' => new ReflectorTest_ReadonlyChild((object) ['value' => $delegator])], 'object');
     }
 
     public function test_reflectProperty_dynamicPropertyIsNotCached(): void
@@ -2060,4 +2120,16 @@ final class ReflectorTest_Readonly
         public readonly array $items,
         public readonly string $name,
     ) {}
+}
+
+class ReflectorTest_NotCloneable
+{
+    public function __construct(public $value) {}
+
+    private function __clone() {}
+}
+
+class ReflectorTest_ReadonlyChild
+{
+    public function __construct(public readonly object $child) {}
 }

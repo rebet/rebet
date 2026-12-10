@@ -46,28 +46,30 @@ return [
         | These middlewares run before the middlewares defined on the matched route.
         |
         | Supported Options:
-        |  - @see Rebet\Middleware\Routing\AddGlobalShareVariableToView
-        |  - @see Rebet\Middleware\Routing\AddQueuedCookiesToResponse
-        |  - @see Rebet\Middleware\Routing\Authenticate
-        |  - @see Rebet\Middleware\Routing\EmptyStringToNull
-        |  - @see Rebet\Middleware\Routing\RestoreInheritData
-        |  - @see Rebet\Middleware\Routing\SetRequestInputDataToView
-        |  - @see Rebet\Middleware\Routing\StartSession
-        |  - @see Rebet\Middleware\Routing\TrimStrings
-        |  - @see Rebet\Middleware\Routing\VerifyCsrfToken
+        |  - @see Rebet\Routing\Middleware\AddGlobalShareVariableToView
+        |  - @see Rebet\Routing\Middleware\AddQueuedCookiesToResponse
+        |  - @see Rebet\Routing\Middleware\Authenticate
+        |  - @see Rebet\Routing\Middleware\EmptyStringToNull
+        |  - @see Rebet\Routing\Middleware\RestoreInheritData
+        |  - @see Rebet\Routing\Middleware\SetRequestInputDataToView
+        |  - @see Rebet\Routing\Middleware\StartSession
+        |  - @see Rebet\Routing\Middleware\TrimStrings
+        |  - @see Rebet\Routing\Middleware\VerifyCsrfToken
         |  and also you can use any middleware class that you want.
+        | A middleware must be the callable like `function(Request $request, \Closure $next): Response`,
+        | or the instantiation definition of the class that implements Rebet\Routing\Middleware\RoutingMiddleware.
         */
         'middlewares'              => [ // @rebet-instantiable list (for each channel)
             'web' => [
-                Rebet\Middleware\Routing\AddQueuedCookiesToResponse::class,
-                Rebet\Middleware\Routing\StartSession::class,
-                Rebet\Middleware\Routing\RestoreInheritData::class,
-                Rebet\Middleware\Routing\TrimStrings::class,
-                Rebet\Middleware\Routing\EmptyStringToNull::class,
-                [Rebet\Middleware\Routing\VerifyCsrfToken::class, 'excludes' => [], 'is_support_xsrf' => false, 'xsrf_lifetime' => null],
-                Rebet\Middleware\Routing\Authenticate::class,
-                Rebet\Middleware\Routing\AddGlobalShareVariableToView::class,
-                Rebet\Middleware\Routing\SetRequestInputDataToView::class,
+                Rebet\Routing\Middleware\AddQueuedCookiesToResponse::class,
+                Rebet\Routing\Middleware\StartSession::class,
+                Rebet\Routing\Middleware\RestoreInheritData::class,
+                Rebet\Routing\Middleware\TrimStrings::class,
+                Rebet\Routing\Middleware\EmptyStringToNull::class,
+                [Rebet\Routing\Middleware\VerifyCsrfToken::class, 'excludes' => [], 'is_support_xsrf' => false, 'xsrf_lifetime' => null],
+                Rebet\Routing\Middleware\Authenticate::class,
+                Rebet\Routing\Middleware\AddGlobalShareVariableToView::class,
+                Rebet\Routing\Middleware\SetRequestInputDataToView::class,
             ],
         ],
 

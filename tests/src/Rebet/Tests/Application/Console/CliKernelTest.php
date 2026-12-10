@@ -6,11 +6,14 @@ namespace Rebet\Tests\Application\Console;
 
 use Override;
 use Rebet\Application\App;
+use Rebet\Application\Bootstrap\Bootstrapper;
 use Rebet\Application\Console\Assistant;
 use Rebet\Application\Console\CliExceptionHandler;
 use Rebet\Application\Console\CliKernel;
+use Rebet\Application\Kernel;
 use Rebet\Log\Log;
 use Rebet\Tests\RebetTestCase;
+use Rebet\Tools\Reflection\Reflector;
 use Rebet\Tools\Template\Letterpress;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -81,6 +84,37 @@ class CliKernelTest extends RebetTestCase
         $this->assertInstanceOf(Assistant::class, $kernel->assistant());
         restore_error_handler();
         restore_exception_handler();
+    }
+
+    public function test_bootstrappers(): void
+    {
+        // The default bootstrappers are used when the bootstrappers are not given
+        $kernel = new CliKernel(App::structure(), 'cli', new BufferedOutput());
+        $this->assertSame(Reflector::invoke(CliKernel::class, 'defaultBootstrappers', [], true), Reflector::invoke($kernel, 'bootstrappers', [], true));
+
+        // The given bootstrappers are used instead of the default, and each bootstrapper is instantiated just before it bootstraps
+        $ran          = new \ArrayObject();
+        $bootstrapper = new class ($ran) implements Bootstrapper {
+            public function __construct(private \ArrayObject $ran) {}
+
+            #[Override]
+            public function bootstrap(Kernel $kernel): void
+            {
+                $this->ran[] = 'first';
+            }
+        };
+        $kernel = new CliKernel(App::structure(), 'cli', new BufferedOutput(), [
+            $bootstrapper,
+            function () use ($ran) {
+                $ran[] = 'second is instantiated after first bootstrapped';
+                return new class implements Bootstrapper {
+                    #[Override]
+                    public function bootstrap(Kernel $kernel): void {}
+                };
+            },
+        ]);
+        $kernel->bootstrap();
+        $this->assertSame(['first', 'second is instantiated after first bootstrapped'], $ran->getArrayCopy());
     }
 
     public function test_assistant(): void

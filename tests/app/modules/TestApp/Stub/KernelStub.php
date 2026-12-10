@@ -11,20 +11,18 @@ use Rebet\Application\Structure;
 
 class KernelStub extends Kernel
 {
-    protected $bootstrappers;
     protected $result;
 
     public function __construct(Structure $structure, string $channel, array $bootstrappers = [], $result = null)
     {
-        parent::__construct($structure, $channel);
-        $this->bootstrappers = $bootstrappers;
-        $this->result        = $result;
+        parent::__construct($structure, $channel, $bootstrappers);
+        $this->result = $result;
     }
 
     #[Override]
-    protected function bootstrappers(): array
+    protected static function defaultBootstrappers(): array
     {
-        return $this->bootstrappers;
+        return [];
     }
 
     #[Override]

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Middleware\Routing;
+namespace Rebet\Tests\Routing\Middleware;
 
 use Rebet\Http\Cookie\Cookie;
 use Rebet\Http\Responder;
 use Rebet\Http\Response\BasicResponse;
-use Rebet\Middleware\Routing\AddQueuedCookiesToResponse;
+use Rebet\Routing\Middleware\AddQueuedCookiesToResponse;
 use Rebet\Tests\RebetTestCase;
 
 class AddQueuedCookiesToResponseTest extends RebetTestCase
@@ -26,7 +26,7 @@ class AddQueuedCookiesToResponseTest extends RebetTestCase
         Cookie::set('test', 'unit');
 
         $request  = $this->createRequestMock('/');
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
 

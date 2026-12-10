@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Middleware\Routing;
+namespace Rebet\Tests\Routing\Middleware;
 
 use Rebet\Auth\Auth;
 use Rebet\Http\Responder;
 use Rebet\Http\Response\BasicResponse;
 use Rebet\Http\Response\RedirectResponse;
-use Rebet\Middleware\Routing\Authenticate;
+use Rebet\Routing\Middleware\Authenticate;
 use Rebet\Tests\RebetTestCase;
 
 class AuthenticateTest extends RebetTestCase
@@ -24,19 +24,19 @@ class AuthenticateTest extends RebetTestCase
         $destination = fn($request) => Responder::toResponse('OK');
 
         $request  = $this->createRequestMock('/');
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
 
         $request  = $this->createRequestMock('/', 'user');
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame('/user/signin', $response->getTargetUrl());
 
         $user = Auth::attempt($request, 'user@rebet.local', 'user');
         Auth::signin($request, $user, '/user/signin');
 
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
     }

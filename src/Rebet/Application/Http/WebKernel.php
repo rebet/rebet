@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Rebet\Application\Http;
 
 use Override;
-use Rebet\Application\Bootstrap\Bootstrapper;
 use Rebet\Application\Bootstrap\EmailValidatorEnable;
 use Rebet\Application\Bootstrap\HandleExceptions;
 use Rebet\Application\Bootstrap\LetterpressTagCustomizer;
@@ -18,7 +17,6 @@ use Rebet\Application\Structure;
 use Rebet\Http\Request;
 use Rebet\Http\Response;
 use Rebet\Routing\Router;
-use Rebet\Tools\Config\Configurable;
 use Rebet\Tools\Exception\LogicException;
 
 /**
@@ -33,24 +31,20 @@ use Rebet\Tools\Exception\LogicException;
  */
 class WebKernel extends Kernel
 {
-    use Configurable;
-
     /**
      * {@inheritDoc}
      */
     #[Override]
-    public static function defaultConfig()
+    protected static function defaultBootstrappers(): array
     {
         return [
-            'bootstrappers' => [ // @rebet-instantiable list
-                LoadEnvironmentVariables::class,
-                [PropertiesMaskingConfiguration::class, 'masks' => ['password', 'password_confirm']],
-                LoadApplicationConfiguration::class,
-                LoadRoutingConfiguration::class,
-                HandleExceptions::class,
-                LetterpressTagCustomizer::class,
-                EmailValidatorEnable::class,
-            ],
+            LoadEnvironmentVariables::class,
+            [PropertiesMaskingConfiguration::class, 'masks' => ['password', 'password_confirm']],
+            LoadApplicationConfiguration::class,
+            LoadRoutingConfiguration::class,
+            HandleExceptions::class,
+            LetterpressTagCustomizer::class,
+            EmailValidatorEnable::class,
         ];
     }
 
@@ -71,22 +65,13 @@ class WebKernel extends Kernel
     /**
      * {@inheritDoc}
      *
-     * @param Structure $structure
-     * @param string    $channel   (default: 'web')
+     * @param Structure              $structure
+     * @param string                 $channel       (default: 'web')
+     * @param array<int, mixed>|null $bootstrappers the instantiation definitions of Bootstrapper that run in order (default: null for static::defaultBootstrappers())
      */
-    public function __construct(Structure $structure, string $channel = 'web')
+    public function __construct(Structure $structure, string $channel = 'web', array|null $bootstrappers = null)
     {
-        parent::__construct($structure, $channel);
-    }
-
-    /**
-     * {@inheritDoc}
-     * @return array<int, Bootstrapper|class-string<Bootstrapper>|array<int|string, mixed>>
-     */
-    #[Override]
-    protected function bootstrappers(): array
-    {
-        return static::config('bootstrappers');
+        parent::__construct($structure, $channel, $bootstrappers);
     }
 
     /**

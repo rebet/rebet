@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Middleware\Routing;
+namespace Rebet\Tests\Routing\Middleware;
 
 use Rebet\Http\Responder;
 use Rebet\Http\Response\BasicResponse;
-use Rebet\Middleware\Routing\SetRequestInputDataToView;
+use Rebet\Routing\Middleware\SetRequestInputDataToView;
 use Rebet\Tests\RebetTestCase;
 use Rebet\Tools\Tinker\Tinker;
 use Rebet\View\View;
@@ -26,7 +26,7 @@ class SetRequestInputDataToViewTest extends RebetTestCase
         $request = $this->createRequestMock('/');
         $request->query->set('query', 'Q');
         $request->request->set('request', 'R');
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
         $this->assertInstanceOf(Tinker::class, View::shared('input'));

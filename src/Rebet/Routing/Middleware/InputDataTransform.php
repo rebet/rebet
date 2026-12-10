@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Middleware\Routing;
+namespace Rebet\Routing\Middleware;
 
+use Override;
 use Rebet\Http\Request;
 use Rebet\Http\Response;
 use Rebet\Tools\Utility\Arrays;
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\ParameterBag;
  * @copyright Copyright (c) 2018 github.com/rain-noise
  * @license   MIT License https://github.com/rebet/rebet/blob/master/LICENSE
  */
-abstract class InputDataTransform
+abstract class InputDataTransform implements RoutingMiddleware
 {
     /**
      * @var array<int, string>
@@ -41,7 +42,8 @@ abstract class InputDataTransform
      * @param  \Closure $next
      * @return Response
      */
-    public function handle(Request $request, \Closure $next): Response
+    #[Override]
+    public function __invoke(Request $request, \Closure $next): Response
     {
         $this->transformBag($request->request);
         $this->transformBag($request->query);

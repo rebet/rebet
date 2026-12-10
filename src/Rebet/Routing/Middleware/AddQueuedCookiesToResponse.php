@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Middleware\Routing;
+namespace Rebet\Routing\Middleware;
 
+use Override;
 use Rebet\Http\Cookie\Cookie;
 use Rebet\Http\Request;
 use Rebet\Http\Response;
@@ -16,7 +17,7 @@ use Rebet\Http\Response;
  * @copyright Copyright (c) 2018 github.com/rain-noise
  * @license   MIT License https://github.com/rebet/rebet/blob/master/LICENSE
  */
-class AddQueuedCookiesToResponse
+class AddQueuedCookiesToResponse implements RoutingMiddleware
 {
     /**
      * Handle Add Queued Cookies To Response Middleware.
@@ -25,7 +26,8 @@ class AddQueuedCookiesToResponse
      * @param  \Closure $next
      * @return Response
      */
-    public function handle(Request $request, \Closure $next): Response
+    #[Override]
+    public function __invoke(Request $request, \Closure $next): Response
     {
         $response = $next($request);
         foreach (Cookie::queued() as $cookie) {

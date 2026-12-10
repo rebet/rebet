@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Middleware\Routing;
+namespace Rebet\Routing\Middleware;
 
 use Override;
+use Rebet\Tools\Utility\Strings;
 
 /**
  * [Routing Middleware] Trim Strings Middleware Class
@@ -14,7 +15,7 @@ use Override;
  * @copyright Copyright (c) 2018 github.com/rain-noise
  * @license   MIT License https://github.com/rebet/rebet/blob/master/LICENSE
  */
-class EmptyStringToNull extends InputDataTransform
+class TrimStrings extends InputDataTransform
 {
     /**
      * {@inheritDoc}
@@ -22,6 +23,6 @@ class EmptyStringToNull extends InputDataTransform
     #[Override]
     protected function transform($key, $value)
     {
-        return $value === '' ? null : $value ;
+        return is_string($value) ? Strings::mbtrim($value) : $value ;
     }
 }

@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Middleware\Routing;
+namespace Rebet\Routing\Middleware;
 
+use Override;
 use Rebet\Http\Cookie\Cookie;
 use Rebet\Http\Exception\TokenMismatchException;
 use Rebet\Http\Request;
@@ -21,7 +22,7 @@ use Rebet\Tools\Utility\Strings;
  * @copyright Copyright (c) 2018 github.com/rain-noise
  * @license   MIT License https://github.com/rebet/rebet/blob/master/LICENSE
  */
-class VerifyCsrfToken
+class VerifyCsrfToken implements RoutingMiddleware
 {
     /**
      * @var string[] list of excludes wildcard url pattern.
@@ -63,7 +64,8 @@ class VerifyCsrfToken
      * @param  \Closure $next
      * @return Response
      */
-    public function handle(Request $request, \Closure $next): Response
+    #[Override]
+    public function __invoke(Request $request, \Closure $next): Response
     {
         $request->session()->initReusableToken();
 

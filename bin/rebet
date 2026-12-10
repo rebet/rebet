@@ -22,12 +22,6 @@ require $GLOBALS['_composer_autoload_path'] ?? __DIR__.'/../vendor/autoload.php'
 //-------------------------------------------------
 $skeltons_dir = Path::normalize(isset($GLOBALS['_composer_bin_dir']) ? $GLOBALS['_composer_bin_dir']."/../rebet/rebet/skeltons" : __DIR__.'/../skeltons');
 Config::runtime([
-    CliKernel::class => [
-        'bootstrappers=' => [
-            HandleExceptions::class,
-            LetterpressTagCustomizer::class,
-        ],
-    ],
     Assistant::class => [
         // Suport only project:init command
         'commands=' => [
@@ -39,7 +33,10 @@ Config::runtime([
 //-------------------------------------------------
 // Create kernel and initilizing application without structure.
 //-------------------------------------------------
-$kernel = App::init(new CliKernel(new NullStructure()));
+$kernel = App::init(new CliKernel(new NullStructure(), bootstrappers: [
+    HandleExceptions::class,
+    LetterpressTagCustomizer::class,
+]));
 
 //-------------------------------------------------
 // Invoke command and handle action

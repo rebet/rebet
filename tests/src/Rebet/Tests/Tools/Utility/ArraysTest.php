@@ -201,7 +201,7 @@ class ArraysTest extends RebetTestCase
         $this->assertEquals(new \ArrayObject([1, 2, 3]), $merged);
 
         $merged = Arrays::override([1, 2], new \ArrayObject([3]));
-        $this->assertTrue(is_array($merged));
+        $this->assertTrue(is_array($merged)); // the type of the base is kept when merged
         $this->assertEquals([1, 2, 3], $merged);
 
 
@@ -218,6 +218,82 @@ class ArraysTest extends RebetTestCase
         $merged = Arrays::override([1, 2], new \ArrayObject([3]), [], OverrideOption::PREPEND);
         $this->assertTrue(is_array($merged));
         $this->assertEquals([3, 1, 2], $merged);
+    }
+
+    public function test_override_accessibleObject(): void
+    {
+        // The given base / diff objects are never changed (the merged items are set to the clone)
+        $base   = new \ArrayObject(['a' => 1, 'b' => ['x' => 1]]);
+        $merged = Arrays::override($base, ['a' => 2, 'b' => ['y' => 2], 'c' => 3]);
+        $this->assertNotSame($base, $merged);
+        $this->assertEquals(new \ArrayObject(['a' => 1, 'b' => ['x' => 1]]), $base);
+        $this->assertEquals(new \ArrayObject(['a' => 2, 'b' => ['x' => 1, 'y' => 2], 'c' => 3]), $merged);
+
+        $diff   = new \ArrayObject(['a' => 2]);
+        $merged = Arrays::override(['a' => 1, 'b' => 1], $diff);
+        $this->assertEquals(new \ArrayObject(['a' => 2]), $diff);
+        $this->assertSame(['a' => 2, 'b' => 1], $merged); // the type of the base (array) is kept
+
+        // The type of the base object is kept when merged even if the diff is the other type of object
+        $base   = new Arrays_OverrideMockA(['a' => 1, 'b' => 1]);
+        $merged = Arrays::override($base, new Arrays_OverrideMockB(['a' => 2]));
+        $this->assertInstanceOf(Arrays_OverrideMockA::class, $merged);
+        $this->assertEquals(['a' => 2, 'b' => 1], $merged->getArrayCopy());
+
+        // The type of the base object is kept when the diff is an array
+        $merged = Arrays::override($base, ['a' => 2]);
+        $this->assertInstanceOf(Arrays_OverrideMockA::class, $merged);
+        $this->assertEquals(['a' => 2, 'b' => 1], $merged->getArrayCopy());
+
+        // The nested object is also merged without the change of the original
+        $base   = ['nested' => new Arrays_OverrideMockA(['a' => 1, 'b' => 1])];
+        $merged = Arrays::override($base, ['nested' => ['a' => 2]]);
+        $this->assertInstanceOf(Arrays_OverrideMockA::class, $merged['nested']);
+        $this->assertEquals(['a' => 2, 'b' => 1], $merged['nested']->getArrayCopy());
+        $this->assertEquals(['a' => 1, 'b' => 1], $base['nested']->getArrayCopy());
+
+        // The replace option replaces the base by the diff as it is
+        $diff = new Arrays_OverrideMockB(['a' => 2]);
+        $this->assertSame($diff, Arrays::override(['nested' => new Arrays_OverrideMockA(['a' => 1, 'b' => 1])], ['nested=' => $diff])['nested']);
+        $diff = new \ArrayObject(['a' => 2]);
+        $this->assertSame($diff, Arrays::override(['nested' => ['a' => 1, 'b' => 1]], ['nested=' => $diff])['nested']);
+
+        // The base is replaced by the diff as it is when the one is sequential and the other is not
+        $diff = new \ArrayObject(['a' => 2]);
+        $this->assertSame($diff, Arrays::override(new Arrays_OverrideMockA([1, 2]), $diff));
+
+        // The non accessible diff replaces the base as it is
+        $this->assertNull(Arrays::override(['nested' => new Arrays_OverrideMockA(['a' => 1])], ['nested' => null])['nested']);
+    }
+
+    public function test_override_accessibleObject_applyDifference(): void
+    {
+        // Only the added / changed keys are set (the unchanged keys are not touched)
+        $base   = new Arrays_OverrideMockRecorder(['a' => 1, 'b' => ['x' => 1], 'c' => 3]);
+        $merged = Arrays::override($base, ['b' => ['y' => 2], 'd' => 4]);
+        $this->assertSame(['a' => 1, 'b' => ['x' => 1, 'y' => 2], 'c' => 3, 'd' => 4], $merged->getArrayCopy());
+        $this->assertSame(['set:b', 'set:d'], $merged->log);
+        $this->assertSame([], $base->log);
+
+        // The sequential list that is prepended is rewritten (the indexes are shifted)
+        $merged = Arrays::override(new Arrays_OverrideMockRecorder(['A', 'B']), ['X'], [], OverrideOption::PREPEND);
+        $this->assertSame(['X', 'A', 'B'], $merged->getArrayCopy());
+        $this->assertSame(['set:0', 'set:1', 'set:[]'], $merged->log);
+
+        // The sequential list that is appended is set only the appended items
+        $merged = Arrays::override(new Arrays_OverrideMockRecorder(['A', 'B']), ['X'], [], OverrideOption::APPEND);
+        $this->assertSame(['A', 'B', 'X'], $merged->getArrayCopy());
+        $this->assertSame(['set:[]'], $merged->log);
+
+        // The new items are pushed, so that the object that does not accept the new index (e.g. SplDoublyLinkedList) is also supported
+        $queue   = new \SplQueue();
+        $queue[] = 'A';
+        $queue[] = 'B';
+        $merged  = Arrays::override($queue, ['X']);
+        $this->assertInstanceOf(\SplQueue::class, $merged);
+        $this->assertSame(['A', 'B', 'X'], iterator_to_array($merged));
+        $this->assertSame(['A', 'B'], iterator_to_array($queue));
+        $this->assertSame(['X', 'A', 'B'], iterator_to_array(Arrays::override($queue, ['X'], [], OverrideOption::PREPEND)));
     }
 
     public function test_override_option(): void
@@ -1519,5 +1595,28 @@ class ArraysTest_ArrayKeyable implements ArrayKeyable
     public function asArrayKey(): string
     {
         return $this->key;
+    }
+}
+
+class Arrays_OverrideMockA extends \ArrayObject {}
+
+class Arrays_OverrideMockB extends \ArrayObject {}
+
+class Arrays_OverrideMockRecorder extends \ArrayObject
+{
+    public array $log = [];
+
+    #[Override]
+    public function offsetSet(mixed $key, mixed $value): void
+    {
+        $this->log[] = 'set:' . ($key ?? '[]');
+        parent::offsetSet($key, $value);
+    }
+
+    #[Override]
+    public function offsetUnset(mixed $key): void
+    {
+        $this->log[] = "unset:{$key}";
+        parent::offsetUnset($key);
     }
 }

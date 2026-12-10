@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Middleware\Routing;
+namespace Rebet\Tests\Routing\Middleware;
 
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -10,7 +10,7 @@ use Rebet\Http\Exception\TokenMismatchException;
 use Rebet\Http\Responder;
 use Rebet\Http\Response\BasicResponse;
 use Rebet\Http\Session\Session;
-use Rebet\Middleware\Routing\VerifyCsrfToken;
+use Rebet\Routing\Middleware\VerifyCsrfToken;
 use Rebet\Tests\RebetTestCase;
 use Rebet\Tools\Utility\Nets;
 use Rebet\Tools\Utility\Securities;
@@ -73,14 +73,14 @@ class VerifyCsrfTokenTest extends RebetTestCase
         $request->request->set($key, $token);
 
         try {
-            $response = $middleware->handle($request, $destination);
+            $response = ($middleware)($request, $destination);
             $this->assertInstanceOf(BasicResponse::class, $response);
             $this->assertSame(200, $response->getStatusCode());
             if (!$expect) {
                 $this->fail('Expect result is csrf verification failed. but the verification is passed.');
             } else {
                 try {
-                    $response = $middleware->handle($request, $destination);
+                    $response = ($middleware)($request, $destination);
                     $this->assertInstanceOf(BasicResponse::class, $response);
                     $this->assertSame(200, $response->getStatusCode());
                     if (!empty($scope) && !in_array($method, ['GET', 'HEAD', 'OPTIONS']) && !Strings::wildmatch($path, $excludes)) {
@@ -117,26 +117,26 @@ class VerifyCsrfTokenTest extends RebetTestCase
         $key_2       = Session::createTokenKey('article', 'edit', 2);
 
         $request->request->set($key_1, $token_1);
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame(200, $response->getStatusCode());
         $request->request->remove($key_1);
 
         $request->request->set($key_2, $token_2);
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame(200, $response->getStatusCode());
         $request->request->remove($key_2);
 
         $request->request->set('_token', $token);
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame(200, $response->getStatusCode());
         $request->request->remove('_token');
 
         try {
             $request->request->set($key_2, $token_2);
-            $response = $middleware->handle($request, $destination);
+            $response = ($middleware)($request, $destination);
             $this->fail('2nd time access expects csrf verification failed when one time token. but the verification is passed.');
         } catch (\Throwable $e) {
             $this->assertInstanceOf(TokenMismatchException::class, $e);
@@ -151,7 +151,7 @@ class VerifyCsrfTokenTest extends RebetTestCase
         $token       = $request->session()->generateToken();
 
         $request->headers->set('X-CSRF-TOKEN', $token);
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame(200, $response->getStatusCode());
     }
@@ -164,7 +164,7 @@ class VerifyCsrfTokenTest extends RebetTestCase
         $token       = $request->session()->generateToken();
 
         $request->headers->set('X-XSRF-TOKEN', Nets::encodeBase64Url(Securities::encrypt($token)));
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame($token, Securities::decrypt(Nets::decodeBase64Url($response->getCookie('XSRF-TOKEN')->getValue())));
@@ -180,6 +180,6 @@ class VerifyCsrfTokenTest extends RebetTestCase
         $token       = $request->session()->generateToken();
 
         $request->headers->set('X-XSRF-TOKEN', Nets::encodeBase64Url(Securities::encrypt($token)));
-        $response = $middleware->handle($request, $destination);
+        $response = ($middleware)($request, $destination);
     }
 }

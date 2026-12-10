@@ -51,6 +51,13 @@ class EventTest extends RebetTestCase
         $this->assertStdoutEquals('', function (): void { Event::dispatch(1); });
     }
 
+    public function test_dispatch_withoutListeners(): void
+    {
+        Event::reset();
+        Config::runtime([Event::class => ['listeners=' => []]]);
+        $this->assertStdoutEquals('', function (): void { Event::dispatch('a'); });
+    }
+
     public function test_dispatch(): void
     {
         $this->assertStdoutEquals(
@@ -82,7 +89,7 @@ class EventTest extends RebetTestCase
 
 class EventTest_EchoSignined
 {
-    public function handle(Signined $event): void
+    public function __invoke(Signined $event): void
     {
         echo '1';
     }
@@ -90,7 +97,7 @@ class EventTest_EchoSignined
 
 class EventTest_EchoSignouted
 {
-    public function handle(Signouted $event): void
+    public function __invoke(Signouted $event): void
     {
         echo '2';
     }
@@ -98,7 +105,7 @@ class EventTest_EchoSignouted
 
 class EventTest_EchoAuthentication
 {
-    public function handle(Authentication $event): void
+    public function __invoke(Authentication $event): void
     {
         echo '3';
     }
@@ -113,7 +120,7 @@ class EventTest_EchoSigninFailed
         $this->text = $text;
     }
 
-    public function handle(SigninFailed $event): void
+    public function __invoke(SigninFailed $event): void
     {
         echo $this->text;
     }

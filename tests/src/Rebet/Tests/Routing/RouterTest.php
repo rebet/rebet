@@ -12,9 +12,9 @@ use Rebet\Http\Response;
 use Rebet\Log\Driver\Monolog\StderrDriver;
 use Rebet\Log\Log;
 use Rebet\Log\LogLevel;
-use Rebet\Middleware\Routing\EmptyStringToNull;
-use Rebet\Middleware\Routing\TrimStrings;
 use Rebet\Routing\Exception\RouteNotFoundException;
+use Rebet\Routing\Middleware\EmptyStringToNull;
+use Rebet\Routing\Middleware\TrimStrings;
 use Rebet\Routing\Route\ConventionalRoute;
 use Rebet\Routing\Router;
 use Rebet\Tests\RebetTestCase;
@@ -1029,7 +1029,7 @@ class RouterTest_TerminatableMiddleware
 {
     public $terminate_count = 0;
 
-    public function handle(Request $request, \Closure $next): Response
+    public function __invoke(Request $request, \Closure $next): Response
     {
         return $next($request);
     }

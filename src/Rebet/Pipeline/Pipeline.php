@@ -17,6 +17,7 @@ use Rebet\Tools\Reflection\Reflector;
  *  - remove illuminate modules dependency. (dependency injection container and Responsable)
  *  - unsupported: full pipe string to get name and parameters. (additional handle parameters)
  *  + supported: multi instantiate way based on Rebet\Tools\Reflection\Reflector::instantiate() like array for constract with parameters. (exclude callable type)
+ *  # changed: the default method to call on each pipe is __invoke() instead of handle().
  *  + supported: invoke any method of instantiated pipes.
  *  # changed: then() to be pipeline builder and send() to be pipeline runner.
  *
@@ -56,7 +57,7 @@ class Pipeline
      *
      * @var string
      */
-    protected $method = 'handle';
+    protected $method = '__invoke';
 
     /**
      * The final destination callback.
@@ -84,7 +85,7 @@ class Pipeline
      * Set the array of pipes.
      *
      * @param  array|mixed $pipes
-     * @return $this
+     * @return self
      */
     public function through($pipes): self
     {
@@ -96,7 +97,7 @@ class Pipeline
      * Set the method to call on the pipes.
      *
      * @param  string $method
-     * @return $this
+     * @return self
      */
     public function via($method): self
     {
@@ -108,7 +109,7 @@ class Pipeline
      * Build the pipeline with a final destination callback.
      *
      * @param  callable $destination
-     * @return $this
+     * @return self
      */
     public function then(callable $destination)
     {
@@ -137,12 +138,12 @@ class Pipeline
      *
      * @param  string $method
      * @param  mixed  $args
-     * @return $this
+     * @return self
      */
     public function invoke(string $method, ...$args): self
     {
         foreach ($this->real_pipes as $pipe) {
-            if (method_exists($pipe, $method)) {
+            if (\is_object($pipe) && method_exists($pipe, $method)) {
                 $pipe->{$method}(...$args);
             }
         }
@@ -168,10 +169,13 @@ class Pipeline
     protected function carry(): \Closure
     {
         return function ($stack, $pipe) {
-            $pipe               = \is_callable($pipe) ? $pipe : Reflector::instantiate($pipe) ;
+            $pipe = \is_callable($pipe) ? $pipe : Reflector::instantiate($pipe) ;
+            if (!\is_callable($pipe) && !(\is_object($pipe) && method_exists($pipe, $this->method))) {
+                throw new LogicException("Invalid pipe " . get_debug_type($pipe) . ", the pipe must be a callable or an object that has {$this->method}() method.");
+            }
             $this->real_pipes[] = $pipe;
 
-            return fn($passable) => method_exists($pipe, $this->method) ? $pipe->{$this->method}($passable, $stack) : $pipe($passable, $stack);
+            return fn($passable) => \is_object($pipe) && method_exists($pipe, $this->method) ? $pipe->{$this->method}($passable, $stack) : $pipe($passable, $stack);
         };
     }
 }
