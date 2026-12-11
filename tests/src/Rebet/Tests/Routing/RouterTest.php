@@ -1029,7 +1029,7 @@ class RouterTest_TerminatableMiddleware
 {
     public $terminate_count = 0;
 
-    public function __invoke(Request $request, \Closure $next): Response
+    public function handle(Request $request, \Closure $next): Response
     {
         return $next($request);
     }

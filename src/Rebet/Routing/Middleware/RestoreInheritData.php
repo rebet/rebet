@@ -26,7 +26,7 @@ class RestoreInheritData implements RoutingMiddleware
      * @return Response
      */
     #[Override]
-    public function __invoke(Request $request, \Closure $next): Response
+    public function handle(Request $request, \Closure $next): Response
     {
         return $next($request->restoreInheritData());
     }

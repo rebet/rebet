@@ -89,7 +89,7 @@ class Event
     /**
      * Add event listener.
      * An event listener must be the callable like function(EventClass $event) with type hinting of event class,
-     * or the instantiation definition of the callable object that has __invoke(EventClass $event) method (see Reflector::instantiate()).
+     * or the instantiation definition of the class that has handle(EventClass $event) method (see Reflector::instantiate()).
      *
      * @param  mixed $listeners
      * @return void
@@ -151,12 +151,14 @@ class Event
      */
     protected static function resolve($listener): array
     {
-        if (is_callable($listener)) {
-            return [Reflector::getParameterTypeHintOf($listener, 0), $listener];
-        }
-        $listener = Reflector::instantiate($listener);
         if (!is_callable($listener)) {
-            throw new LogicException("Event listener " . get_debug_type($listener) . " must be callable (that has __invoke() method).");
+            $listener = Reflector::instantiate($listener);
+        }
+        if (\is_object($listener) && method_exists($listener, 'handle')) {
+            $listener = $listener->handle(...); // NOTE: The handle() method is prior to __invoke() as same as Pipeline.
+        }
+        if (!is_callable($listener)) {
+            throw new LogicException("Event listener " . get_debug_type($listener) . " must have 'handle' method or callable.");
         }
         return [Reflector::getParameterTypeHintOf($listener, 0), $listener];
     }

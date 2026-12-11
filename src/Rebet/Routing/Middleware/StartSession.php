@@ -27,7 +27,7 @@ class StartSession implements RoutingMiddleware
      * @return Response
      */
     #[Override]
-    public function __invoke(Request $request, \Closure $next): Response
+    public function handle(Request $request, \Closure $next): Response
     {
         $session = new Session();
         $session->start();

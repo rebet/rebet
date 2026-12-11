@@ -72,7 +72,7 @@ return [
         |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         | Here you can add event listeners.
         | An event listener must be
-        |  - The instantiation definition of the class that have `__invoke(EventClass $event)` method
+        |  - The instantiation definition of the class that have `handle(EventClass $event)` method
         |  - Callable with type hinting of event class like `function(EventClass $event) { ... }`
         */
         'listeners' => [ // @rebet-instantiable list

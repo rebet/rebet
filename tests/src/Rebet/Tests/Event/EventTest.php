@@ -58,6 +58,13 @@ class EventTest extends RebetTestCase
         $this->assertStdoutEquals('', function (): void { Event::dispatch('a'); });
     }
 
+    public function test_dispatch_invokableListener(): void
+    {
+        // The callable object that is not a closure is invoked as it is (the handle() method is prior to __invoke())
+        Event::listen([new EventTest_Invokable(), new EventTest_InvokableWithHandle()]);
+        $this->assertStdoutEquals('6-ainvoke:a handle:a ', function (): void { Event::dispatch('a'); });
+    }
+
     public function test_dispatch(): void
     {
         $this->assertStdoutEquals(
@@ -89,7 +96,7 @@ class EventTest extends RebetTestCase
 
 class EventTest_EchoSignined
 {
-    public function __invoke(Signined $event): void
+    public function handle(Signined $event): void
     {
         echo '1';
     }
@@ -97,7 +104,7 @@ class EventTest_EchoSignined
 
 class EventTest_EchoSignouted
 {
-    public function __invoke(Signouted $event): void
+    public function handle(Signouted $event): void
     {
         echo '2';
     }
@@ -105,7 +112,7 @@ class EventTest_EchoSignouted
 
 class EventTest_EchoAuthentication
 {
-    public function __invoke(Authentication $event): void
+    public function handle(Authentication $event): void
     {
         echo '3';
     }
@@ -120,8 +127,29 @@ class EventTest_EchoSigninFailed
         $this->text = $text;
     }
 
-    public function __invoke(SigninFailed $event): void
+    public function handle(SigninFailed $event): void
     {
         echo $this->text;
+    }
+}
+
+class EventTest_Invokable
+{
+    public function __invoke(string $event): void
+    {
+        echo "invoke:{$event} ";
+    }
+}
+
+class EventTest_InvokableWithHandle
+{
+    public function __invoke(string $event): void
+    {
+        echo "invoke-with-handle:{$event} ";
+    }
+
+    public function handle(string $event): void
+    {
+        echo "handle:{$event} ";
     }
 }

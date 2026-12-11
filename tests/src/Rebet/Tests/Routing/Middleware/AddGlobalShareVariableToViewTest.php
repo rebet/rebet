@@ -23,7 +23,7 @@ class AddGlobalShareVariableToViewTest extends RebetTestCase
         $destination = fn($request) => Responder::toResponse('OK');
 
         $request  = $this->createRequestMock('/', null, 'web', 'web', 'GET', '/prefix');
-        $response = ($middleware)($request, $destination);
+        $response = $middleware->handle($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
 

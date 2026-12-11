@@ -30,7 +30,7 @@ class StartSessionTest extends RebetTestCase
         } catch (\BadMethodCallException $e) {
             $this->assertSame('Session has not been set', $e->getMessage());
         }
-        $response = ($middleware)($request, $destination);
+        $response = $middleware->handle($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
         $session = $request->session();

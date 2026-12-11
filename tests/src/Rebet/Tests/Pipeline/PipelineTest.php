@@ -48,7 +48,7 @@ class PipelineTest extends RebetTestCase
     public function test_then_invalidPipe(): void
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("Invalid pipe stdClass, the pipe must be a callable or an object that has __invoke() method.");
+        $this->expectExceptionMessage("Invalid pipe stdClass, the pipe must be a callable or an object that has handle() method.");
         $this->pipeline->through(new \stdClass())->then(fn($input) => $input);
     }
 
@@ -118,7 +118,7 @@ class PipelineTest_Wrapper
         $this->close = $close;
     }
 
-    public function __invoke($input, $next)
+    public function handle($input, $next)
     {
         return $this->after($input, $next);
     }

@@ -24,19 +24,19 @@ class AuthenticateTest extends RebetTestCase
         $destination = fn($request) => Responder::toResponse('OK');
 
         $request  = $this->createRequestMock('/');
-        $response = ($middleware)($request, $destination);
+        $response = $middleware->handle($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
 
         $request  = $this->createRequestMock('/', 'user');
-        $response = ($middleware)($request, $destination);
+        $response = $middleware->handle($request, $destination);
         $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame('/user/signin', $response->getTargetUrl());
 
         $user = Auth::attempt($request, 'user@rebet.local', 'user');
         Auth::signin($request, $user, '/user/signin');
 
-        $response = ($middleware)($request, $destination);
+        $response = $middleware->handle($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
     }

@@ -17,7 +17,6 @@ use Rebet\Tools\Reflection\Reflector;
  *  - remove illuminate modules dependency. (dependency injection container and Responsable)
  *  - unsupported: full pipe string to get name and parameters. (additional handle parameters)
  *  + supported: multi instantiate way based on Rebet\Tools\Reflection\Reflector::instantiate() like array for constract with parameters. (exclude callable type)
- *  # changed: the default method to call on each pipe is __invoke() instead of handle().
  *  + supported: invoke any method of instantiated pipes.
  *  # changed: then() to be pipeline builder and send() to be pipeline runner.
  *
@@ -57,7 +56,7 @@ class Pipeline
      *
      * @var string
      */
-    protected $method = '__invoke';
+    protected $method = 'handle';
 
     /**
      * The final destination callback.

@@ -59,7 +59,7 @@ class EmptyStringToNullTest extends RebetTestCase
             ],
         ]);
 
-        $response = ($middleware)($request, $destination);
+        $response = $middleware->handle($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
         $this->assertSame([

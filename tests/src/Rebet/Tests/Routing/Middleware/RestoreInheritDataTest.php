@@ -28,7 +28,7 @@ class RestoreInheritDataTest extends RebetTestCase
         $session->saveInheritData('errors', ['name' => ['Invalid']]);
         $this->assertSame([], $request->input());
         $this->assertSame(null, View::shared('errors'));
-        $response = ($middleware)($request, $destination);
+        $response = $middleware->handle($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
         $this->assertSame(['name' => 'Name'], $request->input());

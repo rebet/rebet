@@ -26,7 +26,7 @@ class AddQueuedCookiesToResponseTest extends RebetTestCase
         Cookie::set('test', 'unit');
 
         $request  = $this->createRequestMock('/');
-        $response = ($middleware)($request, $destination);
+        $response = $middleware->handle($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
 

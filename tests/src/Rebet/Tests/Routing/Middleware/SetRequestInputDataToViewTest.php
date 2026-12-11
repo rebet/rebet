@@ -26,7 +26,7 @@ class SetRequestInputDataToViewTest extends RebetTestCase
         $request = $this->createRequestMock('/');
         $request->query->set('query', 'Q');
         $request->request->set('request', 'R');
-        $response = ($middleware)($request, $destination);
+        $response = $middleware->handle($request, $destination);
         $this->assertInstanceOf(BasicResponse::class, $response);
         $this->assertSame('OK', $response->getContent());
         $this->assertInstanceOf(Tinker::class, View::shared('input'));

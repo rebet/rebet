@@ -10,7 +10,7 @@ use Rebet\Http\Response;
 /**
  * Routing Middleware Interface
  *
- * The routing middleware is the callable that handles an incoming request and passes it to the next middleware (or the route).
+ * The routing middleware handles an incoming request by handle() and passes it to the next middleware (or the route).
  * The middleware can be defined in the configuration (Router.middlewares) or the route by the instantiation definition of the class
  * that implements this interface, or the closure like function(Request $request, \Closure $next): Response.
  *
@@ -31,5 +31,5 @@ interface RoutingMiddleware
      * @param  \Closure $next    function(Request $request): Response
      * @return Response
      */
-    public function __invoke(Request $request, \Closure $next): Response;
+    public function handle(Request $request, \Closure $next): Response;
 }

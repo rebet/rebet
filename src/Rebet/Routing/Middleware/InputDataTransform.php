@@ -43,7 +43,7 @@ abstract class InputDataTransform implements RoutingMiddleware
      * @return Response
      */
     #[Override]
-    public function __invoke(Request $request, \Closure $next): Response
+    public function handle(Request $request, \Closure $next): Response
     {
         $this->transformBag($request->request);
         $this->transformBag($request->query);

@@ -28,7 +28,7 @@ class SetRequestInputDataToView implements RoutingMiddleware
      * @return Response
      */
     #[Override]
-    public function __invoke(Request $request, \Closure $next): Response
+    public function handle(Request $request, \Closure $next): Response
     {
         View::share('input', Tinker::promise(fn() => $request->input()));
         return $next($request);
