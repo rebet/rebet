@@ -15,7 +15,7 @@ class HandleExceptionsTest extends RebetTestCase
         $fallbacked_exception = null;
         $reported_exception   = null;
         $is_terminated        = false;
-        $kernel               = $this->createMock(Kernel::class);
+        $kernel               = $this->createStub(Kernel::class);
         $kernel->method('fallback')->willReturnCallback(function ($e) use (&$fallbacked_exception) {
             $fallbacked_exception = $e;
             return 1;

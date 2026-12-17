@@ -62,7 +62,7 @@ class LetterpressTagCustomizerTest extends RebetTestCase
     {
         $request = $this->createRequestMock('/', 'user', 'web', 'web', 'GET', '/prefix');
         $this->signin($request);
-        $kernel = $this->createMock(WebKernel::class);
+        $kernel = $this->createStub(WebKernel::class);
         $kernel->method('request')->willReturn($request);
 
         Letterpress::reset();

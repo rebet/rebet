@@ -15,9 +15,9 @@ class LoadEnvironmentVariablesTest extends RebetTestCase
 {
     public function test_bootstrap(): void
     {
-        $structure = $this->createMock(Structure::class);
+        $structure = $this->createStub(Structure::class);
         $structure->method('env')->willReturn(App::structure()->resources('/adhoc/Application/Bootstrap/LoadEnvironmentVariables'));
-        $kernel = $this->createMock(Kernel::class);
+        $kernel = $this->createStub(Kernel::class);
         $kernel->method('structure')->willReturn($structure);
 
         $this->assertNull(Env::get('CUSTOM_VALUE'));

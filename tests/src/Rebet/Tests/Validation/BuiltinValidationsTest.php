@@ -103,7 +103,7 @@ class BuiltinValidationsTest extends RebetTestCase
     /**
      * Build a marker array that will be resolved to a real UploadedFile mock by resolveMarkers().
      * NOTE: This indirection is required because PHPUnit 10+ data providers must be static methods
-     *       and therefore can not call $this->createMock() directly.
+     *       and therefore can not call $this->createStub() directly.
      */
     private static function uploadedFileMock(string $name, string $mime_type): array
     {

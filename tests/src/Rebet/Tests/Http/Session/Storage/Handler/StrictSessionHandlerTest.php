@@ -11,6 +11,6 @@ class StrictSessionHandlerTest extends RebetTestCase
 {
     public function test___construct(): void
     {
-        $this->assertInstanceOf(StrictSessionHandler::class, new StrictSessionHandler($this->getMockBuilder('SessionHandlerInterface')->getMock()));
+        $this->assertInstanceOf(StrictSessionHandler::class, new StrictSessionHandler($this->createStub('SessionHandlerInterface')));
     }
 }

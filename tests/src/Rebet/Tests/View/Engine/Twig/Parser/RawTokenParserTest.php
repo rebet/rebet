@@ -30,7 +30,7 @@ class RawTokenParserTest extends RebetTestCase
     #[DataProvider('dataParses')]
     public function test_parse(TokenParserInterface $token_parser, string $source, string $expect): void
     {
-        $env = new Environment($this->getMockBuilder(LoaderInterface::class)->getMock());
+        $env = new Environment($this->createStub(LoaderInterface::class));
         $env->addTokenParser($token_parser);
         $stream   = $env->tokenize(new Source($source, ''));
         $parser   = new Parser($env);

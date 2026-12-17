@@ -118,9 +118,9 @@ abstract class RebetTestCase extends TestCase
 
     protected function createUploadedFileMock(string $name, string $mime_type)
     {
-        $stub = $this->createMock(UploadedFile::class);
-        $stub->expects($this->any())->method('getClientOriginalName')->willReturn($name);
-        $stub->expects($this->any())->method('getMimeType')->willReturn($mime_type);
+        $stub = $this->createStub(UploadedFile::class);
+        $stub->method('getClientOriginalName')->willReturn($name);
+        $stub->method('getMimeType')->willReturn($mime_type);
         return $stub;
     }
 

@@ -37,20 +37,20 @@ class StatementTest extends RebetDatabaseTestCase
 
     public function test___construct(): void
     {
-        $pdo_stmt = $this->getMockBuilder(\PDOStatement::class)->getMock();
+        $pdo_stmt = $this->createStub(\PDOStatement::class);
         $this->assertInstanceOf(Statement::class, new Statement(Dao::db(), $pdo_stmt));
     }
 
     public function test_raw(): void
     {
-        $pdo_stmt = $this->getMockBuilder(\PDOStatement::class)->getMock();
+        $pdo_stmt = $this->createStub(\PDOStatement::class);
         $stmt     = new Statement(Dao::db(), $pdo_stmt);
         $this->assertSame($pdo_stmt, $stmt->raw());
     }
 
     public function test_meta(): void
     {
-        $pdo_stmt = $this->getMockBuilder(\PDOStatement::class)->getMock();
+        $pdo_stmt = $this->createStub(\PDOStatement::class);
         $pdo_stmt->method('columnCount')->willReturn(2);
         $pdo_stmt->method('getColumnMeta')->willReturnMap([
             [0, ['name' => 'foo', 'native_type' => 'int']],
@@ -63,7 +63,7 @@ class StatementTest extends RebetDatabaseTestCase
         ], $stmt->meta());
 
 
-        $pdo_stmt = $this->getMockBuilder(\PDOStatement::class)->getMock();
+        $pdo_stmt = $this->createStub(\PDOStatement::class);
         $pdo_stmt->method('columnCount')->willThrowException(new \PDOException());
         $stmt = new Statement(Dao::db(), $pdo_stmt);
         $this->assertEquals([], $stmt->meta());
@@ -100,7 +100,7 @@ class StatementTest extends RebetDatabaseTestCase
         $this->expectException(DatabaseException::class);
         $this->expectExceptionMessage("[db:sqlite/-----] This is test");
 
-        $pdo_stmt = $this->getMockBuilder(\PDOStatement::class)->getMock();
+        $pdo_stmt = $this->createStub(\PDOStatement::class);
         $pdo_stmt->method('execute')->willThrowException(new \PDOException('This is test'));
         $pdo_stmt->method('errorInfo')->willReturn([]);
 
@@ -113,7 +113,7 @@ class StatementTest extends RebetDatabaseTestCase
         $this->expectException(DatabaseException::class);
         $this->expectExceptionMessage("[db:sqlite/-----] Unkown error occured.");
 
-        $pdo_stmt = $this->getMockBuilder(\PDOStatement::class)->getMock();
+        $pdo_stmt = $this->createStub(\PDOStatement::class);
         $pdo_stmt->method('execute')->willReturn(false);
         $pdo_stmt->method('errorInfo')->willReturn([]);
 

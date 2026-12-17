@@ -25,7 +25,7 @@ class EmbedNodeTest extends RebetTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->env      = new Environment($this->getMockBuilder(LoaderInterface::class)->getMock());
+        $this->env      = new Environment($this->createStub(LoaderInterface::class));
         $this->compiler = new Compiler($this->env);
         $this->lexer    = new Lexer($this->env);
     }

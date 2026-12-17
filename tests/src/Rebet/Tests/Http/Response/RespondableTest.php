@@ -69,7 +69,7 @@ class RespondableTest extends RebetTestCase
         $this->assertSame($cookie_4, $response->getCookie('foo', '/path', 'domain.com'));
         $this->assertSame('/path', $response->getCookie('foo', '/path', 'domain.com')->getPath());
 
-        $request = $this->createMock(Request::class);
+        $request = $this->createStub(Request::class);
         $request->method('getRoutePrefix')->willReturn('/prefix');
         $this->inject(Request::class, ['current' => $request]);
         $this->assertSame('/prefix', Request::current()->getRoutePrefix());

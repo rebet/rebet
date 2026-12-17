@@ -21,7 +21,7 @@
     },
     "require": {
         "php": "^8.3",
-        "greenlion/php-sql-parser": "^4.7",
+        "greenlion/php-sql-parser": "^5.0",
         "html2text/html2text": "^4.3",
         "league/flysystem": "^3.35",
         "matomo/device-detector": "^6.5",
@@ -42,7 +42,7 @@
         "mikey179/vfsstream": "^1.6",
         "mongodb/mongodb": "^2.3",
         "phpstan/phpstan": "^2.2",
-        "phpunit/phpunit": "^11.5",
+        "phpunit/phpunit": "^12.5",
         "predis/predis": "^3.8",
         "psy/psysh": "^0.12.24",
         "symfony/messenger": "^7.4",

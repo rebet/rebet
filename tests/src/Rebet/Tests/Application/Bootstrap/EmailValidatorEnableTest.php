@@ -46,7 +46,7 @@ class EmailValidatorEnableTest extends RebetTestCase
         EmailValidator::reset();
         $this->assertNotInstanceOf(EmailValidator::class, Reflector::get(Address::class, 'validator', null, true));
 
-        $kernel       = $this->createMock(Kernel::class);
+        $kernel       = $this->createStub(Kernel::class);
         $bootstrapper = new EmailValidatorEnable();
         $bootstrapper->bootstrap($kernel);
 

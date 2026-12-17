@@ -131,7 +131,7 @@ class BuiltinFilesystemTest extends RebetTestCase
 
         $path   = 'env_3.txt';
         $file   = fopen(App::structure()->env('/.env'), 'r');
-        $stream = $this->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('detach')->willReturn($file);
         $this->assertSame($path, $this->filesystem->put($path, $stream));
         $this->assertStringStartsWith("APP_ENV=unittest\n", $this->filesystem->get($path));
@@ -536,7 +536,7 @@ class BuiltinFilesystemTest extends RebetTestCase
         $this->expectException(FileNotFoundException::class);
         $this->expectExceptionMessage("/foo/bar.txt is not public.");
 
-        $local = $this->createMock(LocalFilesystemAdapter::class);
+        $local = $this->createStub(LocalFilesystemAdapter::class);
         $local->method('visibility')->willReturn(new FileAttributes('/foo/bar.txt', null, 'private'));
         $filesystem = new BuiltinFilesystem($local, ['disable_asserts' => true]);
         $filesystem->url('/foo/bar.txt');

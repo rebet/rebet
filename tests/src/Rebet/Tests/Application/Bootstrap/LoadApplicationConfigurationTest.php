@@ -16,9 +16,9 @@ class LoadApplicationConfigurationTest extends RebetTestCase
 {
     public function test_bootstrap(): void
     {
-        $structure = $this->createMock(Structure::class);
+        $structure = $this->createStub(Structure::class);
         $structure->method('config')->willReturn(App::structure()->resources('/adhoc/Application/Bootstrap/LoadApplicationConfiguration'));
-        $kernel = $this->createMock(Kernel::class);
+        $kernel = $this->createStub(Kernel::class);
         $kernel->method('structure')->willReturn($structure);
 
         $this->assertNull(App::config('custom_value', false));

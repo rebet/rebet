@@ -24,7 +24,7 @@ class EnvironmentTest extends RebetTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->env = new Environment($this->getMockBuilder(LoaderInterface::class)->getMock());
+        $this->env = new Environment($this->createStub(LoaderInterface::class));
     }
 
     public function test_raw(): void

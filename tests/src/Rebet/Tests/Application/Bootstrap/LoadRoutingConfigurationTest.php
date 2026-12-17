@@ -24,9 +24,9 @@ class LoadRoutingConfigurationTest extends RebetTestCase
             $this->assertSame('Route GET /hello not found.', $e->getMessage());
         }
 
-        $structure = $this->createMock(Structure::class);
+        $structure = $this->createStub(Structure::class);
         $structure->method('routes')->willReturn(App::structure()->resources('/adhoc/Application/Bootstrap/LoadRoutingConfiguration'));
-        $kernel = $this->createMock(Kernel::class);
+        $kernel = $this->createStub(Kernel::class);
         $kernel->method('structure')->willReturn($structure);
 
         $bootstrapper = new LoadRoutingConfiguration();

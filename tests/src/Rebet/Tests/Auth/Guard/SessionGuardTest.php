@@ -103,7 +103,7 @@ class SessionGuardTest extends RebetTestCase
 
     public function test_signin_userWithRemember(): void
     {
-        $mock = $this->createMock(ArrayProvider::class);
+        $mock = $this->createStub(ArrayProvider::class);
         $mock->method('findByCredentials')->willReturn(new AuthUser(Auth::provider('user')->findById(1)->raw(), [], $mock));
         $mock->method('supportRememberToken')->willReturn(true);
         $mock->method('issuingRememberToken')->willReturn('MOCKED_TOKEN');
@@ -135,7 +135,7 @@ class SessionGuardTest extends RebetTestCase
     public function test_signout(): void
     {
         $removed = null;
-        $mock    = $this->createMock(ArrayProvider::class);
+        $mock    = $this->createStub(ArrayProvider::class);
         $mock->method('findByCredentials')->willReturn(new AuthUser(Auth::provider('user')->findById(1)->raw(), [], $mock));
         $mock->method('supportRememberToken')->willReturn(true);
         $mock->method('issuingRememberToken')->willReturn('MOCKED_TOKEN');
@@ -178,7 +178,7 @@ class SessionGuardTest extends RebetTestCase
 
     public function test_authenticate(): void
     {
-        $mock = $this->createMock(ArrayProvider::class);
+        $mock = $this->createStub(ArrayProvider::class);
         $mock->method('findByCredentials')->willReturn(new AuthUser(Auth::provider('user')->findById(1)->raw(), [], $mock));
         $mock->method('supportRememberToken')->willReturn(true);
         $mock->method('issuingRememberToken')->willReturn('MOCKED_TOKEN');
