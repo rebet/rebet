@@ -43,7 +43,7 @@
         "mongodb/mongodb": "^2.3",
         "phpstan/phpstan": "^2.2",
         "phpunit/phpunit": "^11.5",
-        "predis/predis": "^2.3",
+        "predis/predis": "^3.8",
         "psy/psysh": "^0.12.24",
         "symfony/messenger": "^7.4",
         "twig/twig": "^3.21"
