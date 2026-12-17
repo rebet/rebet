@@ -72,9 +72,9 @@ class Validator
      * Create a new Validator instance.
      *
      * @param array<string, mixed> $data
-     * @param Validations          $validations (default: depend on configure)
+     * @param Validations|null     $validations (default: depend on configure)
      */
-    public function __construct(array $data, Validations $validations = null)
+    public function __construct(array $data, Validations|null $validations = null)
     {
         $this->data        = $data;
         $this->validations = $validations ?? static::configInstantiate('validations', expect: Validations::class);

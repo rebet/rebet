@@ -33,7 +33,7 @@ class StderrDriver extends MonologDriver
      * @param array<string, callable> $stringifiers (default: [])
      * @param boolean                 $bubble       (default: true)
      */
-    public function __construct(string $level, string $format = null, array $stringifiers = [], bool $bubble = true)
+    public function __construct(string $level, string|null $format = null, array $stringifiers = [], bool $bubble = true)
     {
         $handler = new StreamHandler(defined('STDERR') ? STDERR : 'php://stderr', $level, $bubble, null, false);
         $handler->setFormatter(new TextFormatter($format, $stringifiers));

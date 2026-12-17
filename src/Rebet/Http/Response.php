@@ -160,7 +160,7 @@ interface Response
      * @throws \InvalidArgumentException When the HTTP status code is not valid
      * @final
      */
-    public function setStatusCode(int $code, string $text = null);
+    public function setStatusCode(int $code, string|null $text = null);
 
     /**
      * Retrieves the status code for the current web response.
@@ -545,7 +545,7 @@ interface Response
      *
      * @final
      */
-    public function isRedirect(string $location = null): bool;
+    public function isRedirect(string|null $location = null): bool;
 
     /**
      * Is the response empty?

@@ -135,10 +135,10 @@ class Responder
      * @param  string|null                              $filename    (default: null)
      * @param  array<string, string|array<int, string>> $headers     (default: [])
      * @param  string                                   $disposition (default: 'inline')
-     * @param  string                                   $disk        of filesystem (default: null for use private disk)
+     * @param  string|null                              $disk        of filesystem (default: null for use private disk)
      * @return StreamedResponse
      */
-    public static function file(string $path, string|null $filename = null, array $headers = [], string $disposition = 'inline', string $disk = null): StreamedResponse
+    public static function file(string $path, string|null $filename = null, array $headers = [], string $disposition = 'inline', string|null $disk = null): StreamedResponse
     {
         $filesystem = $disk ? Storage::disk($disk) : Storage::private() ;
         $response   = new StreamedResponse();
@@ -171,10 +171,10 @@ class Responder
      * @param  string                                   $path
      * @param  string|null                              $filename (default: null)
      * @param  array<string, string|array<int, string>> $headers  (default: [])
-     * @param  string                                   $disk     of filesystem (default: null)
+     * @param  string|null                              $disk     of filesystem (default: null)
      * @return StreamedResponse
      */
-    public static function download(string $path, string|null $filename = null, array $headers = [], string $disk = null): StreamedResponse
+    public static function download(string $path, string|null $filename = null, array $headers = [], string|null $disk = null): StreamedResponse
     {
         return static::file($path, $filename, $headers, 'attachment', $disk);
     }

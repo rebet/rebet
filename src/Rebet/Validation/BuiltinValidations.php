@@ -564,12 +564,12 @@ class BuiltinValidations implements Validations
     /**
      * Regex Validation
      *
-     * @param  Context $c
-     * @param  string  $pattern
-     * @param  string  $selector (default: null)
+     * @param  Context     $c
+     * @param  string      $pattern
+     * @param  string|null $selector (default: null)
      * @return boolean
      */
-    public function validationRegex(Context $c, string $pattern, string $selector = null): bool
+    public function validationRegex(Context $c, string $pattern, string|null $selector = null): bool
     {
         return $this->handleRegex($c, Kind::Independently, $pattern, 'Regex', ['pattern' => $pattern], $selector);
     }
@@ -583,10 +583,10 @@ class BuiltinValidations implements Validations
      * @param  callable             $test         function($value):bool
      * @param  string               $messsage_key
      * @param  array<string, mixed> $replacement  (default: [])
-     * @param  callable             $selector     function($value):mixed (default: null)
+     * @param  callable|null        $selector     function($value):mixed (default: null)
      * @return boolean
      */
-    protected function handleListableValue(Context $c, Kind $kind, callable $test, string $messsage_key, array $replacement = [], callable $selector = null): bool
+    protected function handleListableValue(Context $c, Kind $kind, callable $test, string $messsage_key, array $replacement = [], callable|null $selector = null): bool
     {
         if ($c->blank()) {
             return true;
@@ -637,12 +637,12 @@ class BuiltinValidations implements Validations
     /**
      * Not Regex Validation
      *
-     * @param  Context $c
-     * @param  string  $pattern
-     * @param  string  $selector (default: null)
+     * @param  Context     $c
+     * @param  string      $pattern
+     * @param  string|null $selector (default: null)
      * @return boolean
      */
-    public function validationNotRegex(Context $c, string $pattern, string $selector = null): bool
+    public function validationNotRegex(Context $c, string $pattern, string|null $selector = null): bool
     {
         return $this->handleNotRegex($c, Kind::Independently, $pattern, 'NotRegex', ['pattern' => $pattern], $selector);
     }
@@ -1026,11 +1026,11 @@ class BuiltinValidations implements Validations
     /**
      * Dependence Char Validation
      *
-     * @param  Context $c
-     * @param  string  $encode (default: depend on configure)
+     * @param  Context     $c
+     * @param  string|null $encode (default: depend on configure)
      * @return boolean
      */
-    public function validationDependenceChar(Context $c, string $encode = null): bool
+    public function validationDependenceChar(Context $c, string|null $encode = null): bool
     {
         $encode ??= static::config('default.DependenceChar.encode');
         $dependences = [];
@@ -1252,10 +1252,10 @@ class BuiltinValidations implements Validations
      * @param  callable                  $test         function(DateTime $value, DateTime at_time):bool
      * @param  string                    $messsage_key
      * @param  array<string, mixed>      $replacement  (default: [])
-     * @param  callable                  $selector     function($value):mixed (default: null)
+     * @param  callable|null             $selector     function($value):mixed (default: null)
      * @return boolean
      */
-    protected function handleDatetime(Context $c, $at_time, $format, callable $test, string $messsage_key, array $replacement = [], callable $selector = null): bool
+    protected function handleDatetime(Context $c, $at_time, $format, callable $test, string $messsage_key, array $replacement = [], callable|null $selector = null): bool
     {
         if ($c->blank()) {
             return true;
@@ -1525,10 +1525,10 @@ class BuiltinValidations implements Validations
      * @param  string               $pattern
      * @param  string               $messsage_key
      * @param  array<string, mixed> $replacement  (default: [])
-     * @param  callable             $selector     function($value):mixed (default: null)
+     * @param  callable|null        $selector     function($value):mixed (default: null)
      * @return boolean
      */
-    protected function handleFileMimeType(Context $c, string $pattern, string $messsage_key, array $replacement = [], callable $selector = null): bool
+    protected function handleFileMimeType(Context $c, string $pattern, string $messsage_key, array $replacement = [], callable|null $selector = null): bool
     {
         return $this->handleListableValue(
             $c,

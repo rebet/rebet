@@ -26,11 +26,11 @@ class BinaryFileResponse extends SymfonyBinaryFileResponse implements Response
      * @param integer                                  $status             (default: 200)
      * @param array<string, string|array<int, string>> $headers            (default: [])
      * @param boolean                                  $public             (default: true)
-     * @param string                                   $contentDisposition (default: null)
+     * @param string|null                              $contentDisposition (default: null)
      * @param boolean                                  $autoEtag           (default: false)
      * @param boolean                                  $autoLastModified   (default: true)
      */
-    public function __construct($file, int $status = 200, array $headers = [], bool $public = true, string $contentDisposition = null, bool $autoEtag = false, bool $autoLastModified = true)
+    public function __construct($file, int $status = 200, array $headers = [], bool $public = true, string|null $contentDisposition = null, bool $autoEtag = false, bool $autoLastModified = true)
     {
         parent::__construct($file, $status, $headers, $public, $contentDisposition, $autoEtag, $autoLastModified);
     }

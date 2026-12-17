@@ -124,14 +124,14 @@ abstract class RebetTestCase extends TestCase
         return $stub;
     }
 
-    protected function signin(Request $request = null, string $signin_id = 'user@rebet.local', string $password = 'user', string $fallback = '/user/signin', string $goto = '/'): Request
+    protected function signin(Request|null $request = null, string $signin_id = 'user@rebet.local', string $password = 'user', string $fallback = '/user/signin', string $goto = '/'): Request
     {
         $request ??= $this->createRequestMock('/');
         Auth::signin($request, Auth::attempt($request, $signin_id, $password), $fallback, $goto);
         return $request;
     }
 
-    protected function signout(Request $request = null): void
+    protected function signout(Request|null $request = null): void
     {
         Auth::signout($request ?? $this->createRequestMock('/'));
     }

@@ -177,10 +177,10 @@ class Context
     /**
      * Check current value (or given field) is blank.
      *
-     * @param  string  $field
+     * @param  string|null $field
      * @return boolean
      */
-    public function blank(string $field = null): bool
+    public function blank(string|null $field = null): bool
     {
         $value = $field ? $this->value($field) : $this->value ;
         return static::isBlank($value);
@@ -202,10 +202,10 @@ class Context
     /**
      * Get count of current value (or given field) items.
      *
-     * @param  string  $field
+     * @param  string|null $field
      * @return integer
      */
-    public function count(string $field = null): int
+    public function count(string|null $field = null): int
     {
         return $this->blank($field) ? 0 : Arrays::count($this->value($field)) ;
     }

@@ -169,7 +169,7 @@ class Request extends SymfonyRequest
      * @param array<string, mixed>|null     $server     The SERVER parameters
      */
     #[Override]
-    public function duplicate(array $query = null, array $request = null, array $attributes = null, array $cookies = null, array $files = null, array $server = null): static
+    public function duplicate(array|null $query = null, array|null $request = null, array|null $attributes = null, array|null $cookies = null, array|null $files = null, array|null $server = null): static
     {
         $duplicate = parent::duplicate($query, $request, $attributes, $cookies, $files, $server);
         if ($files !== null) {

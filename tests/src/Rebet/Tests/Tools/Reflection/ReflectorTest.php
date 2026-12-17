@@ -749,7 +749,7 @@ class ReflectorTest extends RebetTestCase
         $function = fn(string $val = 'default') => $val;
         $this->assertSame('123', Reflector::evaluate($function, [123], true));
 
-        $function = fn(Gender $gender = null, int $age = 20) => "{$age} years old " . ($gender ?? Gender::Male)->label();
+        $function = fn(Gender|null $gender = null, int $age = 20) => "{$age} years old " . ($gender ?? Gender::Male)->label();
         $this->assertSame('20 years old 男性', Reflector::evaluate($function));
         $this->assertSame('20 years old 女性', Reflector::evaluate($function, [Gender::Female]));
         $this->assertSame('18 years old 女性', Reflector::evaluate($function, ['gender' => Gender::Female, 'age' => 18]));
