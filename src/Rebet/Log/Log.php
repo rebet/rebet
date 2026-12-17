@@ -7,6 +7,7 @@ namespace Rebet\Log;
 use Exception;
 use Monolog\Handler\StreamHandler;
 use Override;
+use Psr\Log\LoggerInterface;
 use Rebet\Log\Driver\Monolog\Formatter\TextFormatter;
 use Rebet\Log\Driver\Monolog\MonologDriver;
 use Rebet\Log\Driver\Monolog\StderrDriver;
@@ -160,7 +161,7 @@ class Log
         }
 
         try {
-            $driver = static::configInstantiate("channels.{$channel}.driver");
+            $driver = static::configInstantiate("channels.{$channel}.driver", expect: LoggerInterface::class);
             if ($driver instanceof NameableDriver) {
                 $driver->setName($channel);
             }

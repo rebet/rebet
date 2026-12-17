@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Tools\DateTime\Exception;
+namespace Rebet\Tests\Http\Exception;
 
 use Rebet\Http\Exception\FallbackRedirectException;
 use Rebet\Http\Response\ProblemResponse;

@@ -79,7 +79,7 @@ class Translator
     public static function dictionary(): Dictionary
     {
         if (static::$dictionary === null) {
-            static::$dictionary = static::configInstantiate('dictionary');
+            static::$dictionary = static::configInstantiate('dictionary', expect: Dictionary::class);
         }
         return static::$dictionary;
     }

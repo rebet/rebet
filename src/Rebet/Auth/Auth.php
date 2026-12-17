@@ -89,7 +89,7 @@ class Auth
      */
     public static function provider(string $name): AuthProvider
     {
-        return static::$providers[$name] ?? (static::$providers[$name] = static::configInstantiate("providers.{$name}")->name($name)) ;
+        return static::$providers[$name] ?? (static::$providers[$name] = static::configInstantiate("providers.{$name}", expect: AuthProvider::class)->name($name)) ;
     }
 
     /**
@@ -103,7 +103,7 @@ class Auth
         if ($name === null) {
             return null;
         }
-        return static::$guards[$name] ?? (static::$guards[$name] = static::configInstantiate("guards.{$name}"))->name($name) ;
+        return static::$guards[$name] ?? (static::$guards[$name] = static::configInstantiate("guards.{$name}", expect: Guard::class))->name($name) ;
     }
 
     /**

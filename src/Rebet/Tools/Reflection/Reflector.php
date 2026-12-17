@@ -336,6 +336,33 @@ class Reflector
     }
 
     /**
+     * Resolve the DotAccessDelegator in the given array recursively (the objects in the array are not resolved).
+     * The array is copied only when it contains the DotAccessDelegator (copy-on-write).
+     *
+     * @param  array<int|string, mixed> $array
+     * @param  bool                     $changed set true when the given array is changed
+     * @return array<int|string, mixed>
+     */
+    private static function resolveDelegatorsInArray(array $array, bool &$changed): array
+    {
+        foreach ($array as $key => $item) {
+            $item_changed = false;
+            while ($item instanceof DotAccessDelegator) {
+                $item         = $item->get();
+                $item_changed = true;
+            }
+            if (\is_array($item)) {
+                $item = self::resolveDelegatorsInArray($item, $item_changed);
+            }
+            if ($item_changed) {
+                $array[$key] = $item;
+                $changed     = true;
+            }
+        }
+        return $array;
+    }
+
+    /**
      * Set a value to an array or object.
      *
      * Please be aware that if you set a value with this method,
@@ -1070,11 +1097,33 @@ class Reflector
      *  other : (= already instantiated)
      *       ⇒ return input value
      *
+     * If the $callable is true then the callable definition (closure, callable string like 'Class::method' or 'strlen',
+     * callable array like [$object, 'method'] and invokable object) is returned as it is (it is treated as a value, not as a factory).
+     * It is useful for the configuration that accepts both the callable and the instantiation definition (e.g. listeners, processors).
+     * NOTE: The result is not checked whether it is callable or not, because some of the users accept the non callable object too.
+     *
+     * The DotAccessDelegator (e.g. Config::refer(), Config::promise()) of the definition itself and in the arrays of the definition
+     * (recursively) is resolved before the instantiation, so that the shared configuration can be given to the argument.
+     *   ex) [FooDriver::class, 'locale' => Config::refer(App::class, 'locale')]
+     * NOTE: The DotAccessDelegator in the objects (e.g. the instance given as an argument) is not resolved,
+     *       because the instance is passed as it is (and it may have the circular reference).
+     *
      * @param  mixed $config
+     * @param  bool  $callable true if the callable definition is returned as it is (default: false)
      * @return mixed
      */
-    public static function instantiate($config)
+    public static function instantiate($config, bool $callable = false)
     {
+        while ($config instanceof DotAccessDelegator) {
+            $config = $config->get();
+        }
+        if (\is_array($config)) {
+            $changed = false;
+            $config  = self::resolveDelegatorsInArray($config, $changed);
+        }
+        if ($callable && \is_callable($config)) {
+            return $config;
+        }
         if (Utils::isBlank($config)) {
             return null;
         }

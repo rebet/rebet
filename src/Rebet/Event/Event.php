@@ -151,9 +151,7 @@ class Event
      */
     protected static function resolve($listener): array
     {
-        if (!is_callable($listener)) {
-            $listener = Reflector::instantiate($listener);
-        }
+        $listener = Reflector::instantiate($listener, callable: true);
         if (\is_object($listener) && method_exists($listener, 'handle')) {
             $listener = $listener->handle(...); // NOTE: The handle() method is prior to __invoke() as same as Pipeline.
         }

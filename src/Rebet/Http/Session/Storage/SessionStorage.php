@@ -8,6 +8,7 @@ use Override;
 use Rebet\Http\Session\Storage\Bag\MetadataBag;
 use Rebet\Tools\Config\Configurable;
 use Symfony\Component\HttpFoundation\Session\Storage\NativeSessionStorage;
+use Symfony\Component\HttpFoundation\Session\Storage\Proxy\AbstractProxy;
 
 /**
  * Session Storage Class
@@ -67,13 +68,13 @@ class SessionStorage extends NativeSessionStorage
     /**
      * {@inheritDoc}
      *
-     * @param array<string, mixed>          $options      (default: [])
-     * @param \SessionHandlerInterface|null $handler      (default: depend on configure)
-     * @param MetadataBag|null              $metadata_bag (default: null)
+     * @param array<string, mixed>                        $options      (default: [])
+     * @param AbstractProxy|\SessionHandlerInterface|null $handler      (default: depend on configure)
+     * @param MetadataBag|null                            $metadata_bag (default: null)
      */
-    public function __construct(array $options = [], \SessionHandlerInterface|null $handler = null, MetadataBag|null $metadata_bag = null)
+    public function __construct(array $options = [], AbstractProxy|\SessionHandlerInterface|null $handler = null, MetadataBag|null $metadata_bag = null)
     {
         $options = array_merge(array_filter(static::config('options'), fn($v) => $v !== null), $options);
-        parent::__construct($options, $handler ?? static::configInstantiate('handler', [], false), $metadata_bag ?? new MetadataBag('_rebet_meta'));
+        parent::__construct($options, $handler ?? static::configInstantiate('handler', required: false, expect: [AbstractProxy::class, \SessionHandlerInterface::class]), $metadata_bag ?? new MetadataBag('_rebet_meta'));
     }
 }

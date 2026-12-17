@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Tools\DateTime\Exception;
+namespace Rebet\Tests\Http\Exception;
 
 use Rebet\Application\App;
 use Rebet\Http\Exception\HttpException;

@@ -58,11 +58,11 @@ class Session implements SessionInterface
     /**
      * Create the session.
      *
-     * @param SessionStorageInterface $storage (default: depend on configure)
+     * @param SessionStorageInterface|null $storage (default: depend on configure)
      */
-    public function __construct(SessionStorageInterface $storage = null)
+    public function __construct(SessionStorageInterface|null $storage = null)
     {
-        $this->storage = $storage ?? static::configInstantiate('storage');
+        $this->storage = $storage ?? static::configInstantiate('storage', expect: SessionStorageInterface::class);
         $this->storage->registerBag(new AttributeBag('attributes'));
         $this->storage->registerBag(new FlashBag('flashes'));
         self::$current = $this;

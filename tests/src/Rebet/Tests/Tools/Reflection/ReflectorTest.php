@@ -1684,6 +1684,61 @@ class ReflectorTest extends RebetTestCase
         ])->value);
     }
 
+    public function test_instantiate_callable(): void
+    {
+        // The callable definition is returned as it is
+        $closure = fn($value = 'closure') => new ReflectorTest_Mock($value);
+        $this->assertSame($closure, Reflector::instantiate($closure, callable: true));
+        $this->assertSame('strtoupper', Reflector::instantiate('strtoupper', callable: true));
+        $this->assertSame([ReflectorTest_Mock::class, 'build'], Reflector::instantiate([ReflectorTest_Mock::class, 'build'], callable: true));
+        $this->assertSame(ReflectorTest_Mock::class . '::getInstance', Reflector::instantiate(ReflectorTest_Mock::class . '::getInstance', callable: true));
+
+        // The non callable definition is instantiated
+        $this->assertNull(Reflector::instantiate(null, callable: true));
+        $this->assertSame('default', Reflector::instantiate(ReflectorTest_Mock::class, callable: true)->value);
+        $this->assertSame('arg', Reflector::instantiate([ReflectorTest_Mock::class, 'arg'], callable: true)->value);
+
+        // Without callable, the callable definition is evaluated as the factory
+        $this->assertSame('closure', Reflector::instantiate($closure)->value);
+        $this->assertSame('via getInstance()', Reflector::instantiate(ReflectorTest_Mock::class . '::getInstance')->value);
+    }
+
+    public function test_instantiate_delegator(): void
+    {
+        $delegator = fn($value) => new class ($value) implements DotAccessDelegator {
+            public function __construct(private $value) {}
+
+            public function get()
+            {
+                return $this->value;
+            }
+        };
+
+        // The definition itself
+        $this->assertSame('default', Reflector::instantiate($delegator(ReflectorTest_Mock::class))->value);
+        $this->assertSame('arg', Reflector::instantiate($delegator([ReflectorTest_Mock::class, 'arg']))->value);
+        $this->assertSame('strtoupper', Reflector::instantiate($delegator('strtoupper'), callable: true));
+
+        // The args (ordered, named and nested arrays) and the factory
+        $this->assertSame('arg', Reflector::instantiate([ReflectorTest_Mock::class, $delegator('arg')])->value);
+        $this->assertSame('arg', Reflector::instantiate([ReflectorTest_Mock::class, 'value' => $delegator('arg')])->value);
+        $this->assertSame('arg', Reflector::instantiate(['@factory' => $delegator(ReflectorTest_Mock::class), 'value' => $delegator($delegator('arg'))])->value);
+        $this->assertSame(
+            ['a' => 'A', 'b' => ['c' => 'C', 'd' => 'D']],
+            Reflector::instantiate([ReflectorTest_Mock::class, 'value' => ['a' => $delegator('A'), 'b' => $delegator(['c' => $delegator('C'), 'd' => 'D'])]])->value,
+        );
+
+        // The original definition is not changed
+        $definition = [ReflectorTest_Mock::class, 'value' => ['a' => $delegator('A')]];
+        $this->assertSame(['a' => 'A'], Reflector::instantiate($definition)->value);
+        $this->assertInstanceOf(DotAccessDelegator::class, $definition['value']['a']);
+
+        // The DotAccessDelegator in the object is not resolved (the object is passed as it is)
+        $object = (object) ['a' => $delegator('A')];
+        $this->assertSame($object, Reflector::instantiate([ReflectorTest_Mock::class, $object])->value);
+        $this->assertInstanceOf(DotAccessDelegator::class, $object->a);
+    }
+
     public function test_instantiate_withoutFactory(): void
     {
         $this->expectException(LogicException::class);

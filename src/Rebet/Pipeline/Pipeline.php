@@ -168,7 +168,7 @@ class Pipeline
     protected function carry(): \Closure
     {
         return function ($stack, $pipe) {
-            $pipe = \is_callable($pipe) ? $pipe : Reflector::instantiate($pipe) ;
+            $pipe = Reflector::instantiate($pipe, callable: true);
             if (!\is_callable($pipe) && !(\is_object($pipe) && method_exists($pipe, $this->method))) {
                 throw new LogicException("Invalid pipe " . get_debug_type($pipe) . ", the pipe must be a callable or an object that has {$this->method}() method.");
             }

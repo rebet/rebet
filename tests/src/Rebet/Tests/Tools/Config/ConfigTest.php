@@ -34,10 +34,6 @@ class ConfigTest extends RebetTestCase
         $this->assertSame('default', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate')->value);
         $this->assertSame('arg', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate_arg')->value);
         $this->assertSame('map', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate_map')->value);
-
-        $this->assertSame('runtime_arg', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate', ['runtime_arg'])->value);
-        $this->assertSame('arg', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate_arg', ['runtime_arg'])->value);                    // append 2nd args, so do not change parameter
-        $this->assertSame('runtime_arg', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate_map', ['value' => 'runtime_arg'])->value);
     }
 
     public function test_instantiate_delegatorArgs(): void
@@ -61,11 +57,6 @@ class ConfigTest extends RebetTestCase
         $this->assertSame('1', Config::instantiate(ConfigTest_MockInstantiate::class, 'promise_arg')->value);
         \putenv('PROMISE_TEST=2');
         $this->assertSame('2', Config::instantiate(ConfigTest_MockInstantiate::class, 'promise_arg')->value);
-
-        // The DotAccessDelegator in the runtime args is also resolved
-        $this->assertSame('en', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate', [Config::refer('ConfigTestShared', 'locale')])->value);
-        $this->assertSame('en', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate_map', ['value' => Config::refer('ConfigTestShared', 'locale')])->value);
-        $this->assertSame(['code' => 'JP'], Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate_map', ['value' => ['code' => Config::refer('ConfigTestShared', 'nested.code')]])->value);
     }
 
     public function test_clear(): void
@@ -961,13 +952,140 @@ class ConfigTest extends RebetTestCase
 
     public function test_instantiate_notRequiredAndInstantiated(): void
     {
-        $this->assertNull(Config::instantiate(ConfigTest_MockInstantiate::class, 'nothing', [], false));
-        $this->assertSame('default', Config::instantiate(ConfigTest_MockInstantiate::class, 'nothing', [], false, ConfigTest_MockInstantiate::class)->value);
+        $this->assertNull(Config::instantiate(ConfigTest_MockInstantiate::class, 'nothing', false));
+        $this->assertSame('default', Config::instantiate(ConfigTest_MockInstantiate::class, 'nothing', false, ConfigTest_MockInstantiate::class)->value);
 
-        // The instantiated object ignores the runtime args (it is returned as it is)
+        // The instantiated object is returned as it is
         $instance = new ConfigTest_MockInstantiate('instance');
         Config::application([ConfigTest_MockInstantiate::class => ['instance' => $instance]]);
-        $this->assertSame($instance, Config::instantiate(ConfigTest_MockInstantiate::class, 'instance', ['runtime_arg']));
+        $this->assertSame($instance, Config::instantiate(ConfigTest_MockInstantiate::class, 'instance'));
+    }
+
+    public function test_instantiate_callable(): void
+    {
+        $closure = fn($value = 'default') => "closure {$value}";
+        Config::application([ConfigTest_MockInstantiate::class => [
+            'closure'  => $closure,
+            'callable' => [ConfigTest_MockInstantiate::class, 'build'],
+            'string'   => 'strtoupper',
+        ]]);
+
+        // The callable definition is returned as it is
+        $this->assertSame($closure, Config::instantiate(ConfigTest_MockInstantiate::class, 'closure', callable: true));
+        $this->assertSame([ConfigTest_MockInstantiate::class, 'build'], Config::instantiate(ConfigTest_MockInstantiate::class, 'callable', callable: true));
+        $this->assertSame('strtoupper', Config::instantiate(ConfigTest_MockInstantiate::class, 'string', callable: true));
+
+        // The callable is not checked by the expect
+        $this->assertSame($closure, Config::instantiate(ConfigTest_MockInstantiate::class, 'closure', callable: true, expect: ConfigTest_MockInstantiate::class));
+
+        // The non callable definition is instantiated
+        $this->assertSame('default', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate', callable: true)->value);
+
+        // Without callable, the closure is evaluated as a factory
+        $this->assertSame('closure default', Config::instantiate(ConfigTest_MockInstantiate::class, 'closure'));
+    }
+
+    public function test_instantiate_expect(): void
+    {
+        $this->assertSame('default', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate', expect: ConfigTest_MockInstantiate::class)->value);
+
+        // The null (not required) is returned as it is without the check
+        $this->assertNull(Config::instantiate(ConfigTest_MockInstantiate::class, 'nothing', false, expect: ConfigTest_MockInstantiate::class));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Invalid " . ConfigTest_MockInstantiate::class . ".mock_instantiate, the instance of stdClass is expected but " . ConfigTest_MockInstantiate::class . " given.");
+        Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate', expect: \stdClass::class);
+    }
+
+    public function test_instantiate_expectMultiple(): void
+    {
+        // Any of the expected classes is matched
+        $this->assertSame('default', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate', expect: [\stdClass::class, ConfigTest_MockInstantiate::class])->value);
+        $this->assertCount(2, Config::instantiateMap(ConfigTest_MockInstantiateList::class, 'map', expect: [\stdClass::class, ConfigTest_MockInstantiate::class]));
+
+        // The empty array means no check
+        $this->assertSame('default', Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate', expect: [])->value);
+        $this->assertCount(4, Config::instantiateList(ConfigTest_MockInstantiateList::class, 'list', expect: []));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Invalid " . ConfigTest_MockInstantiate::class . ".mock_instantiate, the instance of stdClass|ArrayObject is expected but " . ConfigTest_MockInstantiate::class . " given.");
+        Config::instantiate(ConfigTest_MockInstantiate::class, 'mock_instantiate', expect: [\stdClass::class, \ArrayObject::class]);
+    }
+
+    public function test_instantiateList(): void
+    {
+        $list = Config::instantiateList(ConfigTest_MockInstantiateList::class, 'list');
+        $this->assertSame([0, 1, 2, 3], array_keys($list));
+        $this->assertSame('default', $list[0]->value);
+        $this->assertSame('arg', $list[1]->value);
+        $this->assertSame('map', $list[2]->value);
+        $this->assertNull($list[3]); // the null element is kept
+
+        // The keys of the map are renumbered
+        $list = Config::instantiateList(ConfigTest_MockInstantiateList::class, 'map');
+        $this->assertSame([0, 1], array_keys($list));
+        $this->assertSame('a', $list[0]->value);
+        $this->assertSame('b', $list[1]->value);
+
+        // The not required undefined/blank configuration returns an empty array
+        $this->assertSame([], Config::instantiateList(ConfigTest_MockInstantiateList::class, 'nothing'));
+        $this->assertSame([], Config::instantiateList(ConfigTest_MockInstantiateList::class, 'blank'));
+
+        // The expect check
+        $this->assertCount(2, Config::instantiateList(ConfigTest_MockInstantiateList::class, 'map', expect: ConfigTest_MockInstantiate::class));
+    }
+
+    public function test_instantiateList_callable(): void
+    {
+        $list = Config::instantiateList(ConfigTest_MockInstantiateList::class, 'callables', callable: true, expect: ConfigTest_MockInstantiate::class);
+        $this->assertInstanceOf(\Closure::class, $list[0]); // the callable is not checked by the expect
+        $this->assertSame('strtoupper', $list[1]);
+        $this->assertSame('default', $list[2]->value);
+
+        // Without callable, the closure is evaluated as a factory
+        $list = Config::instantiateList(ConfigTest_MockInstantiateList::class, 'closures', expect: ConfigTest_MockInstantiate::class);
+        $this->assertSame('via closure', $list[0]->value);
+    }
+
+    public function test_instantiateList_required(): void
+    {
+        $this->expectException(ConfigNotDefineException::class);
+        Config::instantiateList(ConfigTest_MockInstantiateList::class, 'blank', true);
+    }
+
+    public function test_instantiateList_nullElementWithExpect(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Invalid " . ConfigTest_MockInstantiateList::class . ".list.3, the instance of " . ConfigTest_MockInstantiate::class . " is expected but null given.");
+        Config::instantiateList(ConfigTest_MockInstantiateList::class, 'list', expect: ConfigTest_MockInstantiate::class);
+    }
+
+    public function test_instantiateList_unexpected(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Invalid " . ConfigTest_MockInstantiateList::class . ".map.a, the instance of stdClass is expected but " . ConfigTest_MockInstantiate::class . " given.");
+        Config::instantiateMap(ConfigTest_MockInstantiateList::class, 'map', expect: \stdClass::class);
+    }
+
+    public function test_instantiateList_notArray(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Invalid " . ConfigTest_MockInstantiateList::class . ".not_array, the list/map of the instantiation definitions is expected but string given.");
+        Config::instantiateList(ConfigTest_MockInstantiateList::class, 'not_array');
+    }
+
+    public function test_instantiateMap(): void
+    {
+        $map = Config::instantiateMap(ConfigTest_MockInstantiateList::class, 'map');
+        $this->assertSame(['a', 'b'], array_keys($map));
+        $this->assertSame('a', $map['a']->value);
+        $this->assertSame('b', $map['b']->value);
+
+        $map = Config::instantiateMap(ConfigTest_MockInstantiateList::class, 'list');
+        $this->assertSame([0, 1, 2, 3], array_keys($map));
+        $this->assertNull($map[3]);
+
+        $this->assertSame([], Config::instantiateMap(ConfigTest_MockInstantiateList::class, 'nothing'));
     }
 
     public function test_has(): void
@@ -1121,5 +1239,35 @@ class ConfigTest_MockInstantiate
     public static function build($value)
     {
         return new static($value . ' via build()');
+    }
+}
+
+class ConfigTest_MockInstantiateList
+{
+    use Configurable;
+
+    #[Override]
+    public static function defaultConfig()
+    {
+        return [
+            'list'      => [
+                ConfigTest_MockInstantiate::class,
+                [ConfigTest_MockInstantiate::class, 'arg'],
+                [ConfigTest_MockInstantiate::class, 'value' => 'map'],
+                null,
+            ],
+            'map'       => [
+                'a' => [ConfigTest_MockInstantiate::class, 'a'],
+                'b' => [ConfigTest_MockInstantiate::class, 'b'],
+            ],
+            'callables' => [
+                fn() => new ConfigTest_MockInstantiate('via closure'),
+                'strtoupper',
+                ConfigTest_MockInstantiate::class,
+            ],
+            'closures'  => [fn() => new ConfigTest_MockInstantiate('via closure')],
+            'blank'     => [],
+            'not_array' => 'string',
+        ];
     }
 }

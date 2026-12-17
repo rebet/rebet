@@ -452,9 +452,8 @@ class Router
      */
     protected static function handleDefaultFallback(Request $request, \Throwable $e): Response
     {
-        $fallback = static::config('default_fallback_handler', false);
+        $fallback = static::configInstantiate('default_fallback_handler', required: false, callable: true);
         if ($fallback) {
-            $fallback = is_callable($fallback) ? \Closure::fromCallable($fallback) : Reflector::instantiate($fallback) ;
             return $fallback($request, $e);
         }
         throw $e;

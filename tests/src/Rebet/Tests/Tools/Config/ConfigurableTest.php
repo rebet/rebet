@@ -10,6 +10,7 @@ use Rebet\Tools\Config\Config;
 use Rebet\Tools\Config\Configurable;
 use Rebet\Tools\Config\Exception\ConfigNotDefineException;
 use Rebet\Tools\Config\Layer;
+use Rebet\Tools\Exception\LogicException;
 use Rebet\Tools\Utility\OverrideOption;
 
 class ConfigurableTest extends RebetTestCase
@@ -37,6 +38,47 @@ class ConfigurableTest extends RebetTestCase
     {
         ConfigurableTest_Mock::setDriver(ConfigurableTest_MockChildInherit::class);
         $this->assertInstanceOf(ConfigurableTest_MockChildInherit::class, ConfigurableTest_Mock::instantiate('driver'));
+    }
+
+    public function test_configInstantiate_callableAndExpect(): void
+    {
+        $closure = fn() => 'closure';
+        Config::runtime([ConfigurableTest_Mock::class => ['closure' => $closure]]);
+        $this->assertSame($closure, ConfigurableTest_Mock::instantiate('closure', callable: true, expect: ConfigurableTest_Mock::class));
+        $this->assertSame('closure', ConfigurableTest_Mock::instantiate('closure'));
+
+        ConfigurableTest_Mock::setDriver(ConfigurableTest_MockChildInherit::class);
+        $this->assertInstanceOf(ConfigurableTest_MockChildInherit::class, ConfigurableTest_Mock::instantiate('driver', expect: ConfigurableTest_Mock::class));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Invalid " . ConfigurableTest_Mock::class . ".driver, the instance of " . ConfigurableTest_MockChildOverride::class . " is expected but " . ConfigurableTest_MockChildInherit::class . " given.");
+        ConfigurableTest_Mock::instantiate('driver', expect: ConfigurableTest_MockChildOverride::class);
+    }
+
+    public function test_configInstantiateListAndMap(): void
+    {
+        $closure = fn() => 'closure';
+        Config::runtime([ConfigurableTest_Mock::class => ['drivers' => [
+            'inherit'  => ConfigurableTest_MockChildInherit::class,
+            'override' => ConfigurableTest_MockChildOverride::class,
+            'closure'  => $closure,
+        ]]]);
+
+        $list = ConfigurableTest_Mock::instantiateList('drivers', callable: true, expect: ConfigurableTest_Mock::class);
+        $this->assertSame([0, 1, 2], array_keys($list));
+        $this->assertInstanceOf(ConfigurableTest_MockChildInherit::class, $list[0]);
+        $this->assertInstanceOf(ConfigurableTest_MockChildOverride::class, $list[1]);
+        $this->assertSame($closure, $list[2]);
+
+        $map = ConfigurableTest_Mock::instantiateMap('drivers', callable: true, expect: ConfigurableTest_Mock::class);
+        $this->assertSame(['inherit', 'override', 'closure'], array_keys($map));
+        $this->assertSame($closure, $map['closure']);
+
+        $this->assertSame([], ConfigurableTest_Mock::instantiateList('nothing'));
+        $this->assertSame([], ConfigurableTest_Mock::instantiateMap('nothing'));
+
+        $this->expectException(ConfigNotDefineException::class);
+        ConfigurableTest_Mock::instantiateList('nothing', true);
     }
 
     public function test_config(): void
@@ -416,9 +458,19 @@ class ConfigurableTest_Mock
         static::setConfig(['driver' => $driver]);
     }
 
-    public static function instantiate(string $key, array $runtime_args = [])
+    public static function instantiate(string $key, bool $required = true, $default = null, bool $callable = false, array|string|null $expect = null)
     {
-        return static::configInstantiate($key, $runtime_args);
+        return static::configInstantiate($key, $required, $default, $callable, $expect);
+    }
+
+    public static function instantiateList(string $key, bool $required = false, bool $callable = false, array|string|null $expect = null): array
+    {
+        return static::configInstantiateList($key, $required, $callable, $expect);
+    }
+
+    public static function instantiateMap(string $key, bool $required = false, bool $callable = false, array|string|null $expect = null): array
+    {
+        return static::configInstantiateMap($key, $required, $callable, $expect);
     }
 
     public static function clear(string ...$layers)

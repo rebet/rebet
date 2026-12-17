@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rebet\Tools\Config;
 
 use Rebet\Tools\Config\Exception\ConfigNotDefineException;
+use Rebet\Tools\Exception\LogicException;
 use Rebet\Tools\Reflection\DotAccessDelegator;
 use Rebet\Tools\Utility\Arrays;
 use Rebet\Tools\Utility\OverrideOption;
@@ -157,16 +158,54 @@ trait Configurable
      * @see Rebet\Tools\Config\Config::instantiate()
      * @see Rebet\Tools\Reflection\Reflector::instantiate()
      *
-     * @param  string                   $key          can contains dot notation
-     * @param  array<int|string, mixed> $runtime_args that override defined configuration args (default: [])
-     * @param  bool                     $required     (default: true) ... If this value is true then throw an exception when the configuration value is blank.
-     * @param  mixed                    $default      (default: null)
+     * @param  string                                $key      can contains dot notation
+     * @param  bool                                  $required (default: true) ... If this value is true then throw an exception when the configuration value is blank.
+     * @param  mixed                                 $default  (default: null)
+     * @param  bool                                  $callable true if the callable definition is returned as it is (default: false)
+     * @param  class-string|array<class-string>|null $expect   the class/interface name(s) that the instance must be one of (default: null for no check)
      * @return mixed
      * @throws ConfigNotDefineException
+     * @throws LogicException
      */
-    protected static function configInstantiate(string $key, array $runtime_args = [], bool $required = true, $default = null)
+    protected static function configInstantiate(string $key, bool $required = true, $default = null, bool $callable = false, array|string|null $expect = null)
     {
-        return Config::instantiate(static::class, $key, $runtime_args, $required, $default);
+        return Config::instantiate(static::class, $key, $required, $default, $callable, $expect);
+    }
+
+    /**
+     * Create the list of the instances from the own configuration settings using Reflector::instantiate().
+     *
+     * @see Rebet\Tools\Config\Config::instantiateList()
+     *
+     * @param  string                                $key      can contains dot notation
+     * @param  bool                                  $required (default: false) ... If this value is true then throw an exception when the configuration value is blank.
+     * @param  bool                                  $callable true if the callable definition is used as it is (default: false)
+     * @param  class-string|array<class-string>|null $expect   the class/interface name(s) that each instance must be one of (default: null for no check)
+     * @return array<int, mixed>
+     * @throws ConfigNotDefineException
+     * @throws LogicException
+     */
+    protected static function configInstantiateList(string $key, bool $required = false, bool $callable = false, array|string|null $expect = null): array
+    {
+        return Config::instantiateList(static::class, $key, $required, $callable, $expect);
+    }
+
+    /**
+     * Create the map of the instances from the own configuration settings using Reflector::instantiate().
+     *
+     * @see Rebet\Tools\Config\Config::instantiateMap()
+     *
+     * @param  string                                $key      can contains dot notation
+     * @param  bool                                  $required (default: false) ... If this value is true then throw an exception when the configuration value is blank.
+     * @param  bool                                  $callable true if the callable definition is used as it is (default: false)
+     * @param  class-string|array<class-string>|null $expect   the class/interface name(s) that each instance must be one of (default: null for no check)
+     * @return array<int|string, mixed>
+     * @throws ConfigNotDefineException
+     * @throws LogicException
+     */
+    protected static function configInstantiateMap(string $key, bool $required = false, bool $callable = false, array|string|null $expect = null): array
+    {
+        return Config::instantiateMap(static::class, $key, $required, $callable, $expect);
     }
 
     /**

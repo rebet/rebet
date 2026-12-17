@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Application;
+namespace Rebet\Tests\Event;
 
 use Override;
 use Rebet\Auth\AuthUser;
@@ -63,6 +63,21 @@ class EventTest extends RebetTestCase
         // The callable object that is not a closure is invoked as it is (the handle() method is prior to __invoke())
         Event::listen([new EventTest_Invokable(), new EventTest_InvokableWithHandle()]);
         $this->assertStdoutEquals('6-ainvoke:a handle:a ', function (): void { Event::dispatch('a'); });
+    }
+
+    public function test_listen_delegatorArgs(): void
+    {
+        Config::application(['EventTestShared' => ['text' => 'C']]);
+
+        // The DotAccessDelegator in the definition is resolved even if the listener is added after the compile
+        $this->assertStdoutEquals('3AB', function (): void { Event::dispatch(new SigninFailed(Request::create('/'))); });
+        Event::listen([[EventTest_EchoSigninFailed::class, Config::refer('EventTestShared', 'text')]]);
+        $this->assertStdoutEquals('3ABC', function (): void { Event::dispatch(new SigninFailed(Request::create('/'))); });
+
+        // And it is resolved in the recompile too
+        Event::reset();
+        Event::listen([[EventTest_EchoSigninFailed::class, Config::refer('EventTestShared', 'text')]]);
+        $this->assertStdoutEquals('C', function (): void { Event::dispatch(new SigninFailed(Request::create('/'))); });
     }
 
     public function test_dispatch(): void

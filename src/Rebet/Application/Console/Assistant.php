@@ -13,7 +13,7 @@ use Rebet\Application\Console\Command\Hash\HashPasswordCommand;
 use Rebet\Application\Console\Command\Hash\HashTextCommand;
 use Rebet\Console\Application;
 use Rebet\Tools\Config\Configurable;
-use Rebet\Tools\Reflection\Reflector;
+use Symfony\Component\Console\Command\Command;
 
 /**
  * Assistant Class
@@ -52,8 +52,6 @@ class Assistant extends Application
     public function __construct()
     {
         parent::__construct();
-        foreach (static::config('commands') as $command) {
-            $this->addCommand(Reflector::instantiate($command));
-        }
+        $this->addCommands(static::configInstantiateList('commands', expect: Command::class));
     }
 }

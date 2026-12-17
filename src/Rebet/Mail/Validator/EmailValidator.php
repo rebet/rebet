@@ -117,6 +117,6 @@ class EmailValidator extends EguliasEmailValidator
     #[Override]
     public function isValid($email, EmailValidation $validation)
     {
-        return parent::isValid($email, static::configInstantiate('validation'));
+        return parent::isValid($email, static::configInstantiate('validation', expect: EmailValidation::class));
     }
 }

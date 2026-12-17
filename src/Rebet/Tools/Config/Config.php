@@ -43,7 +43,18 @@ use Rebet\Tools\Utility\Utils;
  *  The configuration item that is tagged by the comment `@rebet-instantiable` (single), `@rebet-instantiable list`
  *  or `@rebet-instantiable map` accepts the instantiation definition of Reflector::instantiate()
  *  (class name, [class name, args...], ['@factory' => ..., args...], closure factory, instance and so on).
- *  It is instantiated by the class that uses the configuration (e.g. via Config::instantiate()).
+ *  It is instantiated by the class that uses the configuration, and the class decides how to instantiate it
+ *  (whether the callable definition is used as it is by `callable`, and what class the instance must be by `expect`).
+ *
+ *  The tag only shows that the item accepts the instantiation definition, and the typical API for each tag is as follows.
+ *
+ *    - `@rebet-instantiable`      => Config::instantiate()     / Configurable::configInstantiate()
+ *    - `@rebet-instantiable list` => Config::instantiateList() / Configurable::configInstantiateList()
+ *    - `@rebet-instantiable map`  => Config::instantiateMap()  / Configurable::configInstantiateMap()
+ *
+ *  The class may also instantiate each element by itself, when the element is instantiated on demand (e.g. Auth guards
+ *  by Config::instantiate() for each key) or it needs the own resolution (e.g. Event listeners and Router middlewares
+ *  by Reflector::instantiate() for each element).
  *
  *    ex) 'dictionary' => FileDictionary::class, // @rebet-instantiable
  *
@@ -390,22 +401,34 @@ class Config
     /**
      * Create an instance from the configuration settings using Reflector::instantiate().
      *
-     * The DotAccessDelegator (e.g. Config::refer(), Config::promise()) in the definition and the runtime args is resolved
+     * The DotAccessDelegator (e.g. Config::refer(), Config::promise()) in the definition is resolved
      * every time it is instantiated, so that the shared configuration can be given to the argument.
      *   ex) 'driver' => [FooDriver::class, 'locale' => Config::refer(App::class, 'locale')]
      *
+     * NOTE: The runtime args are not supported, because the caller that gives the args must know the constructor of
+     *       the configured class (it spoils the replaceability of the configuration). If you need the runtime value then
+     *       set it to the instance after the instantiation, or configure the factory and get it by $callable = true.
+     *
+     * The $callable and $expect are decided by the class that uses the configuration (not by the configuration).
+     *  - $callable : If true then the callable definition (closure, callable string/array, invokable object) is returned as it is.
+     *                See Reflector::instantiate().
+     *  - $expect   : If the class/interface name(s) is given then the instance is checked whether it is an instance of any of the given classes.
+     *                The callable that is returned as it is (by $callable = true) is not checked.
+     *                The null (the blank configuration that is not required) is returned as it is without the check.
+     *
      * @see Rebet\Tools\Reflection\Reflector::instantiate()
      *
-     * @param  string                   $section
-     * @param  string                   $key          can contains dot notation
-     * @param  array<int|string, mixed> $runtime_args that override defined configuration args (default: [])
-     * @param  bool                     $required     (default: true) ... If this value is true then throw an exception when the configuration value is blank.
-     * @param  mixed                    $default      (default: null)
+     * @param  string                                $section
+     * @param  string                                $key      can contains dot notation
+     * @param  bool                                  $required (default: true) ... If this value is true then throw an exception when the configuration value is blank.
+     * @param  mixed                                 $default  (default: null)
+     * @param  bool                                  $callable true if the callable definition is returned as it is (default: false)
+     * @param  class-string|array<class-string>|null $expect   the class/interface name(s) that the instance must be one of (default: null for no check)
      * @return mixed
      * @throws ConfigNotDefineException
      * @throws LogicException
      */
-    public static function instantiate(string $section, string $key, array $runtime_args = [], bool $required = true, $default = null)
+    public static function instantiate(string $section, string $key, bool $required = true, $default = null, bool $callable = false, array|string|null $expect = null)
     {
         if ($required) {
             if (!static::has($section, $key)) {
@@ -413,15 +436,110 @@ class Config
             }
         }
         $config = self::get($section, $key, $required, $default); // the DotAccessDelegator in the definition is resolved by get()
-        if (!empty($runtime_args)) {
-            $runtime_args = Reflector::get($runtime_args, null); // resolve the DotAccessDelegator in the runtime args
-            $config       = match (true) {
-                is_string($config) || $config instanceof \Closure => array_merge(['@factory' => $config], $runtime_args),
-                is_array($config)                                 => array_merge($config, $runtime_args),
-                default                                           => $config, // If a meaningless runtime argument is passed, continue processing as it is.
-            };
+        if ($callable && \is_callable($config)) {
+            return $config;
         }
-        return Reflector::instantiate($config);
+        $instance = Reflector::instantiate($config);
+        if ($instance !== null) {
+            static::assertExpected($section, $key, $instance, $expect);
+        }
+        return $instance;
+    }
+
+    /**
+     * Create the list of the instances from the configuration settings (the list of the instantiation definitions) using Reflector::instantiate().
+     * The indexes of the list are renumbered (the configuration that has the named keys is also accepted).
+     *
+     * Each element is instantiated as same as Config::instantiate() (see the $callable and $expect), but
+     * the null (blank) element is kept as null, so it fails the check when the $expect is given.
+     *
+     * @param  string                                $section
+     * @param  string                                $key      can contains dot notation
+     * @param  bool                                  $required (default: false) ... If this value is true then throw an exception when the configuration value is blank.
+     * @param  bool                                  $callable true if the callable definition is used as it is (default: false)
+     * @param  class-string|array<class-string>|null $expect   the class/interface name(s) that each instance must be one of (default: null for no check)
+     * @return array<int, mixed>
+     * @throws ConfigNotDefineException
+     * @throws LogicException
+     */
+    public static function instantiateList(string $section, string $key, bool $required = false, bool $callable = false, array|string|null $expect = null): array
+    {
+        return array_values(static::instantiateElements($section, $key, $required, $callable, $expect));
+    }
+
+    /**
+     * Create the map of the instances from the configuration settings (the map of the instantiation definitions) using Reflector::instantiate().
+     * The keys of the map are kept.
+     *
+     * Each element is instantiated as same as Config::instantiateList().
+     *
+     * @param  string                                $section
+     * @param  string                                $key      can contains dot notation
+     * @param  bool                                  $required (default: false) ... If this value is true then throw an exception when the configuration value is blank.
+     * @param  bool                                  $callable true if the callable definition is used as it is (default: false)
+     * @param  class-string|array<class-string>|null $expect   the class/interface name(s) that each instance must be one of (default: null for no check)
+     * @return array<int|string, mixed>
+     * @throws ConfigNotDefineException
+     * @throws LogicException
+     */
+    public static function instantiateMap(string $section, string $key, bool $required = false, bool $callable = false, array|string|null $expect = null): array
+    {
+        return static::instantiateElements($section, $key, $required, $callable, $expect);
+    }
+
+    /**
+     * Instantiate each element of the configuration settings (the list/map of the instantiation definitions).
+     *
+     * @param  string                                $section
+     * @param  string                                $key
+     * @param  bool                                  $required
+     * @param  bool                                  $callable
+     * @param  class-string|array<class-string>|null $expect
+     * @return array<int|string, mixed>              the keys are kept
+     * @throws ConfigNotDefineException
+     * @throws LogicException
+     */
+    protected static function instantiateElements(string $section, string $key, bool $required, bool $callable, array|string|null $expect): array
+    {
+        $definitions = self::get($section, $key, $required, []); // the DotAccessDelegator in the definitions is resolved by get()
+        if (!\is_array($definitions)) {
+            throw new LogicException("Invalid {$section}.{$key}, the list/map of the instantiation definitions is expected but " . get_debug_type($definitions) . " given.");
+        }
+
+        $instances = [];
+        foreach ($definitions as $index => $definition) {
+            if ($callable && \is_callable($definition)) {
+                $instances[$index] = $definition; // the callable that is used as it is is not checked by the $expect
+                continue;
+            }
+            $instances[$index] = Reflector::instantiate($definition);
+            static::assertExpected($section, "{$key}.{$index}", $instances[$index], $expect);
+        }
+        return $instances;
+    }
+
+    /**
+     * Assert the given instance is an instance of any of the expected classes.
+     *
+     * @param  string                                $section
+     * @param  string                                $key
+     * @param  mixed                                 $instance
+     * @param  class-string|array<class-string>|null $expect   (null or empty array for no check)
+     * @return void
+     * @throws LogicException                        when the given instance is not an instance of any of the expected classes.
+     */
+    protected static function assertExpected(string $section, string $key, $instance, array|string|null $expect): void
+    {
+        $expects = (array) $expect;
+        if (empty($expects)) {
+            return;
+        }
+        foreach ($expects as $class) {
+            if ($instance instanceof $class) {
+                return;
+            }
+        }
+        throw new LogicException("Invalid {$section}.{$key}, the instance of " . implode('|', $expects) . " is expected but " . get_debug_type($instance) . " given.");
     }
 
     /**

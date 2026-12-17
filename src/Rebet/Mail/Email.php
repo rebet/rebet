@@ -6,6 +6,7 @@ namespace Rebet\Mail;
 
 use Html2Text\Html2Text;
 use Override;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Rebet\Event\Event;
 use Rebet\Log\Log;
 use Rebet\Mail\Transport\InMemoryTransport;
@@ -18,6 +19,7 @@ use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email as SymfonyEmail;
 use Symfony\Component\Mime\Exception\LogicException;
@@ -150,9 +152,9 @@ class Email extends SymfonyEmail
             throw new ConfigNotDefineException("Mailer '{$mailer}' is not configured.");
         }
 
-        $transport  = Reflector::instantiate(static::config("mailers.{$mailer}.transport"));
-        $dispatcher = Reflector::instantiate(static::config("mailers.{$mailer}.dispatcher", false));
-        $bus        = Reflector::instantiate(static::config("mailers.{$mailer}.bus", false));
+        $transport  = static::configInstantiate("mailers.{$mailer}.transport", expect: TransportInterface::class);
+        $dispatcher = static::configInstantiate("mailers.{$mailer}.dispatcher", required: false, expect: EventDispatcherInterface::class);
+        $bus        = static::configInstantiate("mailers.{$mailer}.bus", required: false, expect: MessageBusInterface::class);
 
         return static::$mailers[$mailer] = new Mailer($transport, $bus, $dispatcher);
     }

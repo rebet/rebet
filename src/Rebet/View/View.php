@@ -131,7 +131,7 @@ class View implements Renderable
     {
         $this->name    = $name;
         $this->changer = $changer;
-        $this->engine  = $engine ?? static::configInstantiate('engine');
+        $this->engine  = $engine ?? static::configInstantiate('engine', expect: Engine::class);
 
         $this->with(static::$share);
         foreach (static::$composer as $regex => $composer) {

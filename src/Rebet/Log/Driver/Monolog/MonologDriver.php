@@ -13,7 +13,6 @@ use Rebet\Log\Driver\NameableDriver;
 use Rebet\Tools\Config\Configurable;
 use Rebet\Tools\DateTime\DateTime;
 use Rebet\Tools\DateTime\DateTimeZone;
-use Rebet\Tools\Reflection\Reflector;
 
 /**
  * Monolog Driver Class
@@ -57,12 +56,8 @@ class MonologDriver extends MonologLogger implements NameableDriver // @phpstan-
     {
         // The default logger name is 'rebet', but usually overridden the channel name by Log
         parent::__construct('rebet', $handlers, $processors, new DateTimeZone($timezone ?? DateTime::config('default_timezone')));
-        foreach (static::config('processors', false, []) as $processor) {
-            if (is_callable($processor)) {
-                $this->pushProcessor($processor);
-                continue;
-            }
-            $this->pushProcessor(Reflector::instantiate($processor));
+        foreach (static::configInstantiateList('processors', callable: true) as $processor) {
+            $this->pushProcessor($processor);
         }
     }
 

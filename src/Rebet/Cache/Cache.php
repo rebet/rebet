@@ -19,21 +19,27 @@ use Rebet\Tools\Config\Configurable;
  *
  *     Cache::class => [
  *         'stores' => [
- *              'name' => [                         // Alias for classification, Not a store name
- *                  'adapter'    => Adapter::class, // Adapter Interface implementation class
- *                  'arg_name_1' => value_1,        // Constructor argument name and value for 'adapter' class.
- *                  (snip)                          // If the argument has default value (or variadic), then the parameter can be optional.
- *                  'arg_name_n' => value_n,        // Also, you don't have to worry about the order of parameter definition.
+ *              'name' => [                                 // Alias for classification, Not a store name
+ *                  'adapter' => [                          // @rebet-instantiable (see Reflector::instantiate())
+ *                      '@factory'   => Adapter::class,     // Adapter Interface implementation class
+ *                      'arg_name_1' => value_1,            // Constructor argument name and value for '@factory' class.
+ *                      (snip)                              // If the argument has default value (or variadic), then the parameter can be optional.
+ *                      'arg_name_n' => value_n,            // Also, you don't have to worry about the order of parameter definition.
+ *                  ],
  *              ],
  *         ]
  *     ]
  *
- * If it is difficult to build a adapter with simple constructor parameter specification, you can build a adapter by specifying a factory method.
+ * If the adapter does not need any constructor arguments, you can specify the class name only.
+ *
+ *     'adapter' => Adapter::class,
+ *
+ * If it is difficult to build a adapter with simple constructor parameter specification, you can build a adapter by specifying a factory closure.
  *
  *     Cache::class => [
  *         'stores' => [
  *              'name' => [
- *                  'adapter' => function() { ... Build any cache adapter here ... } , // Return Adapter Interface implementation class
+ *                  'adapter' => function() { ... Build any cache adapter here ... } , // Return Adapter Interface implementation instance
  *              ],
  *         ]
  *     ]
@@ -45,7 +51,7 @@ use Rebet\Tools\Config\Configurable;
  * --------------------
  * @see \Rebet\Cache\Adapter\Symfony\ApcuAdapter::class
  * @see \Rebet\Cache\Adapter\Symfony\ArrayAdapter::class
- * @see \Rebet\Cache\Adapter\Symfony\FilesystemAdapter::class (Library Default)
+ * @see \Rebet\Cache\Adapter\Symfony\FilesystemAdapter::class
  * @see \Rebet\Cache\Adapter\Symfony\MemcachedAdapter::class
  * @see \Rebet\Cache\Adapter\Symfony\PdoAdapter::class
  * @see \Rebet\Cache\Adapter\Symfony\RedisAdapter::class
@@ -118,7 +124,7 @@ class Cache
     {
         $name ??= static::config('default_store');
         return static::$stores[$name]
-            ?? static::$stores[$name] = new Store($name, static::configInstantiate("stores.{$name}.adapter"))
+            ?? static::$stores[$name] = new Store($name, static::configInstantiate("stores.{$name}.adapter", expect: Adapter::class))
         ;
     }
 

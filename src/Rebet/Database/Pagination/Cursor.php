@@ -166,7 +166,7 @@ class Cursor implements \ArrayAccess, \Countable, \IteratorAggregate, \JsonSeria
         if (!$this->pager->useCursor()) {
             return $this;
         }
-        $strage ??= static::configInstantiate('storage') ;
+        $strage ??= static::configInstantiate('storage', expect: CursorStorage::class) ;
         $strage->save($this->pager->cursor(), $this);
         return $this;
     }
@@ -180,7 +180,7 @@ class Cursor implements \ArrayAccess, \Countable, \IteratorAggregate, \JsonSeria
      */
     public static function load(string $name, CursorStorage|null $strage = null): self|null
     {
-        $strage ??= static::configInstantiate('storage') ;
+        $strage ??= static::configInstantiate('storage', expect: CursorStorage::class) ;
         $cursor = $strage->load($name);
         return $cursor === null || $cursor->expired() ? null : $cursor ;
     }
@@ -193,7 +193,7 @@ class Cursor implements \ArrayAccess, \Countable, \IteratorAggregate, \JsonSeria
      */
     public static function remove(string $name, CursorStorage|null $strage = null): void
     {
-        $strage ??= static::configInstantiate('storage') ;
+        $strage ??= static::configInstantiate('storage', expect: CursorStorage::class) ;
         $strage->remove($name);
     }
 
@@ -204,7 +204,7 @@ class Cursor implements \ArrayAccess, \Countable, \IteratorAggregate, \JsonSeria
      */
     public static function clear(CursorStorage|null $strage = null): void
     {
-        $strage ??= static::configInstantiate('storage') ;
+        $strage ??= static::configInstantiate('storage', expect: CursorStorage::class) ;
         $strage->clear();
     }
 

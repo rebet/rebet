@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rebet\Tests\Database;
+namespace Rebet\Tests\Application\Database\Pagination\Storage;
 
 use Override;
 use Rebet\Application\Database\Pagination\Storage\SessionCursorStorage;

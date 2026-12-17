@@ -77,7 +77,7 @@ class Validator
     public function __construct(array $data, Validations $validations = null)
     {
         $this->data        = $data;
-        $this->validations = $validations ?? static::configInstantiate('validations');
+        $this->validations = $validations ?? static::configInstantiate('validations', expect: Validations::class);
     }
 
     /**
